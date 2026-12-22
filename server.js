@@ -103,6 +103,18 @@ function parseLink(raw){
     if (m) return { platform: "tiktok", url: `https://www.tiktok.com/@${m[1]}/${m[2]}/${m[3]}`, key: "tt:" + m[3], owner: m[1] };
     if (/^(vm|vt)\.tiktok\.com$/.test(host) || /^\/t\//.test(u.pathname)) return { platform: "tiktok", url: u.origin + u.pathname, key: "tt:" + u.pathname, short: true };
   }
+  if (host === "youtube.com" || host === "music.youtube.com" || host === "youtu.be"){
+    let id = host === "youtu.be" ? u.pathname.slice(1).split("/")[0] : u.searchParams.get("v");
+    if (!id){ const m = /^\/(shorts|live|embed)\/([A-Za-z0-9_-]{6,})/.exec(u.pathname); if (m) id = m[2]; }
+    if (id && /^[A-Za-z0-9_-]{6,}$/.test(id)) return { platform: "youtube", url: "https://www.youtube.com/watch?v=" + id, key: "yt:" + id };
+    return null;
+  }
+  if (host === "facebook.com" || host.endsWith(".facebook.com") || host === "fb.watch" || host === "fb.com"){
+    if (u.pathname.length < 2) return null;
+    const keep = new URLSearchParams(); ["story_fbid", "id", "v", "fbid"].forEach(k => u.searchParams.get(k) && keep.set(k, u.searchParams.get(k)));
+    const clean = "https://www.facebook.com" + (host === "fb.watch" ? "" : "") + u.pathname + (keep.toString() ? "?" + keep : "");
+    return { platform: "facebook", url: host === "fb.watch" ? u.href : clean, key: "fb:" + (host === "fb.watch" ? u.pathname : u.pathname + "?" + keep) };
+  }
   return null;
 }
 async function apifyRun(actor, input){
@@ -114,8 +126,20 @@ async function apifyRun(actor, input){
   return j;
 }
 const pick = (...v) => v.find(x => x != null && x !== "");
+const slug = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "").slice(0, 40);
+function fbUser(it){
+  const url = it.profileUrl || (it.author && it.author.url) || "";
+  const m = /facebook\.com\/(?!profile\.php)([A-Za-z0-9.]{3,})/.exec(url);
+  if (m) return m[1].toLowerCase();
+  const id = (/[?&]id=(\d+)/.exec(url) || [])[1];
+  const n = slug(it.profileName || (it.author && it.author.name));
+  return n ? (id ? n + "." + id.slice(-4) : n) : (id ? "fb." + id : null);
+}
 function toComment(it){
-  const username = pick(it.ownerUsername, it.owner && it.owner.username, it.author && it.author.username, it.user && it.user.username, it.uniqueId, it.user && (it.user.uniqueId || it.user.username), it.author && (it.author.uniqueId || it.author.username), it.username);
+  if (!it || it.ok === false || it.error) return null;
+  if (it.profileName || it.profileUrl || it.facebookUrl){ const u = fbUser(it); return u ? { username: u, name: it.profileName || "", text: String(pick(it.text, "")), id: it.commentId || it.id } : null; }
+  const ytAuthor = typeof it.author === "string" ? it.author : pick(it.authorHandle, it.authorUsername, it.channelHandle);
+  const username = pick(ytAuthor && String(ytAuthor).replace(/^@/, ""), it.ownerUsername, it.owner && it.owner.username, it.author && it.author.username, it.user && it.user.username, it.uniqueId, it.user && (it.user.uniqueId || it.user.username), it.author && (it.author.uniqueId || it.author.username), it.username);
   const text = pick(it.text, it.comment, it.content, "");
   return username ? { username: String(username), text: String(text), id: pick(it.id, it.pk, it.commentId), ts: pick(it.timestamp, it.createdAt) } : null;
 }
@@ -126,7 +150,7 @@ function flatten(items){
   for (const it of items){
     if (!it || it.error) continue;
     const c = toComment(it); if (c) out.push(c);
-    for (const r of [].concat(it.replies || [], it.childComments || [])){ const x = toComment(r); if (x) out.push(x); }
+    for (const r of [].concat(it.replies || [], it.childComments || [], it.comments || [])){ const x = toComment(r); if (x) out.push(x); }
   }
   return out;
 }
@@ -148,10 +172,33 @@ async function fetchByLink(L){
       comments: dedupe(flatten(comments)),
     };
   }
-  const items = await apifyRun("clockworks~tiktok-comments-scraper", { postURLs: [L.url], commentsPerPost: MAX_COMMENTS, maxRepliesPerComment: 50, resultsPerPage: MAX_COMMENTS });
-  const first = items.find(x => x && !x.error) || {};
-  const owner = L.owner || (/\/@([^/]+)\//.exec(first.videoWebUrl || "") || [])[1];
-  return { platform: "tiktok", url: first.videoWebUrl || L.url, post: { owner, caption: "", commentsCount: undefined }, comments: dedupe(flatten(items)) };
+  // tenta o leitor mais barato; se não vier nada, usa o reserva
+  const tryRun = async (main, backup) => {
+    try { const r = await apifyRun(main[0], main[1]); if (r.some(x => toComment(x))) return r; } catch {}
+    return backup ? apifyRun(backup[0], backup[1]) : [];
+  };
+  if (L.platform === "tiktok"){
+    const items = await tryRun(
+      ["dami_studio~tiktok-comments-scraper", { videoUrls: [L.url], maxComments: MAX_COMMENTS, includeReplies: true, maxRepliesPerComment: 50, videoDetails: true }],
+      ["clockworks~tiktok-comments-scraper", { postURLs: [L.url], commentsPerPost: MAX_COMMENTS, maxRepliesPerComment: 50, resultsPerPage: MAX_COMMENTS }]);
+    const first = items.find(x => x && x.ok !== false && !x.error) || {};
+    const vurl = first.videoUrl || first.videoWebUrl || L.url;
+    const owner = L.owner || (/\/@([^/]+)\//.exec(vurl) || [])[1] || pick(first.videoAuthor, first.creator && first.creator.uniqueId);
+    return { platform: "tiktok", url: vurl, post: { owner, caption: pick(first.videoDescription, first.videoText, ""), commentsCount: pick(first.videoComments, first.videoCommentCount) }, comments: dedupe(flatten(items)) };
+  }
+  if (L.platform === "youtube"){
+    const items = await tryRun(
+      ["dami_studio~youtube-comments-scraper", { videoUrls: [L.url], maxComments: MAX_COMMENTS }],
+      ["streamers~youtube-comments-scraper", { startUrls: [{ url: L.url }], maxComments: MAX_COMMENTS, sortCommentsBy: "NEWEST_FIRST" }]);
+    const first = items.find(x => x && x.ok !== false && !x.error) || {};
+    return { platform: "youtube", url: L.url, post: { owner: pick(first.channelHandle, first.channelName, first.videoAuthor), caption: pick(first.title, first.videoTitle, ""), commentsCount: first.commentsCount }, comments: dedupe(flatten(items)) };
+  }
+  // facebook
+  const items = await tryRun(
+    ["dami_studio~facebook-comments-scraper", { startUrls: [{ url: L.url }], resultsLimit: MAX_COMMENTS, includeNestedComments: true, maxRepliesPerComment: 100 }],
+    ["apify~facebook-comments-scraper", { startUrls: [{ url: L.url }], resultsLimit: MAX_COMMENTS, includeNestedComments: true }]);
+  const first = items.find(x => x && x.ok !== false && !x.error) || {};
+  return { platform: "facebook", url: L.url, post: { owner: pick(first.pageName, first.postTitle), caption: pick(first.postDescription, ""), commentsCount: undefined }, comments: dedupe(flatten(items)) };
 }
 const linkCache = new Map(), linkHits = new Map();
 function rateOk(ip){
@@ -171,9 +218,11 @@ async function handle(req, res){
   }
   if (p === "/healthz") return send(res, 200, "ok");
   if (p === "/privacidade") return send(res, 200,
-    "Sorteio Livre — Política de privacidade\n\nUsamos o login da Meta (Facebook) apenas para ler os comentários dos posts da sua conta profissional do Instagram quando você pede um sorteio. " +
-    "Não guardamos comentários nem dados em banco de dados: o token fica criptografado num cookie do seu navegador e some ao clicar em Sair ou em 60 dias. " +
-    "Para excluir seus dados, clique em Sair ou remova o app em Facebook → Configurações → Integrações comerciais.");
+    "Sorteio Livre — Política de privacidade\n\n" +
+    "1. Busca pelo link: quando você cola o link de uma publicação pública (Instagram, TikTok, YouTube ou Facebook), o servidor envia esse link a um serviço de leitura (Apify) e devolve ao seu navegador os nomes de usuário e textos dos comentários públicos. O resultado fica em memória por até 15 minutos para evitar buscas repetidas e não é gravado em banco de dados.\n\n" +
+    "2. Login da Meta (opcional): usado apenas para ler os comentários dos posts da sua conta profissional do Instagram. O token fica criptografado num cookie do seu navegador e some ao clicar em Sair ou em 60 dias.\n\n" +
+    "3. Sorteios, histórico e comprovantes ficam no seu navegador (armazenamento local) e podem ser apagados a qualquer momento.\n\n" +
+    "Para excluir seus dados: clique em Sair, limpe o histórico no site e, se usou o login da Meta, remova o app em Facebook → Configurações → Integrações comerciais.");
   if (p === "/exclusao-de-dados") return send(res, 200,
     "Sorteio Livre — Exclusão de dados\n\nNão armazenamos dados seus em servidor. Para apagar tudo: clique em Sair no site (o cookie da sessão é apagado) " +
     "e remova o app \"Sorteio Livre\" em Facebook → Configurações e privacidade → Configurações → Integrações comerciais.");
@@ -215,7 +264,7 @@ async function handle(req, res){
   if (p === "/api/link"){
     if (!APIFY) return send(res, 503, { error: { message: "Busca por link ainda não configurada no servidor." } });
     const L = parseLink(url.searchParams.get("url") || "");
-    if (!L) return send(res, 400, { error: { message: "Link inválido. Use o link de um post/reels do Instagram ou de um vídeo do TikTok." } });
+    if (!L) return send(res, 400, { error: { message: "Link inválido. Use o link de uma publicação do Instagram, TikTok, YouTube ou Facebook." } });
     const hit = linkCache.get(L.key);
     if (hit && Date.now() - hit.t < 15 * 60e3) return send(res, 200, hit.v);
     const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();

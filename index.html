@@ -70,6 +70,9 @@ details ol,details ul{color:var(--muted);font-size:13.5px;padding-left:20px}
 /* palco */
 #stage{position:fixed;inset:0;background:#07050bee;backdrop-filter:blur(6px);z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;padding:20px;text-align:center}
 #stage.on{display:flex}
+#stageCanvas{height:min(calc(100vh - 100px),calc((100vw - 40px)*16/9));width:auto;aspect-ratio:9/16;border-radius:20px;box-shadow:0 20px 80px #000a;background:#000}
+#stage:fullscreen{background:#000}
+#stage:fullscreen #stageCanvas{height:min(calc(100vh - 70px),calc((100vw - 20px)*16/9));border-radius:0}
 #stage .lbl{color:var(--muted);font-size:18px;margin-bottom:10px;letter-spacing:1px;text-transform:uppercase}
 #roll{font-size:clamp(34px,7vw,76px);font-weight:900;min-height:1.3em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;word-break:break-all}
 #roll.final{animation:pop .6s ease}
@@ -256,9 +259,26 @@ https://instagram.com/carla.lima"></textarea>
     <h2><span class="step">3</span> Sortear</h2>
     <div class="row">
       <div><label>Semente pública (opcional — deixe vazio para gerar uma aleatória)</label><input type="text" id="seedIn" placeholder="ex.: número da Mega-Sena do dia, ou deixe vazio"></div>
-      <div style="display:flex;flex-direction:column;gap:8px;justify-content:flex-end">
-        <label class="chk"><input type="checkbox" id="anim" checked> Animação + contagem regressiva (bom para live/gravar tela)</label>
-      </div>
+      <div><label>Como revelar o ganhador</label>
+        <select id="revealMode">
+          <option value="wheel">🎡 Girar roleta</option>
+          <option value="names">🎰 Nomes rolando (caça-níquel)</option>
+          <option value="quick">⚡ Rápido</option>
+        </select></div>
+      <div><label>Estilo do vídeo e da imagem</label>
+        <select id="cardTheme">
+          <option value="classico">Clássico</option>
+          <option value="celebracao">Celebração</option>
+          <option value="neon">Brilho Neon</option>
+          <option value="edClaro">Editorial Claro</option>
+          <option value="edEscuro">Editorial Escuro</option>
+          <option value="duotone">Duotone Ousado</option>
+        </select></div>
+    </div>
+    <div class="btns" style="margin-bottom:14px;gap:18px">
+      <label class="chk"><input type="checkbox" id="anim" checked> Mostrar animação com contagem regressiva</label>
+      <label class="chk"><input type="checkbox" id="recVideo" checked> 🎬 Gravar vídeo do sorteio (vertical 9:16 para Stories/Reels)</label>
+      <label class="chk"><input type="checkbox" id="fullOnDraw"> Apresentar em tela cheia (para live)</label>
     </div>
     <div class="btns"><button class="btn main big" id="btnDraw">🎲 SORTEAR AGORA</button><span class="hint" id="drawHint" style="margin:0"></span></div>
     <div id="result" class="hide" style="margin-top:20px">
@@ -269,7 +289,9 @@ https://instagram.com/carla.lima"></textarea>
         <div class="mono" id="proof"></div>
       </div>
       <div class="btns">
+        <button class="btn main hide" id="btnVideo">🎬 Baixar vídeo do sorteio</button>
         <button class="btn main" id="btnCert">🖼️ Baixar imagem p/ Stories</button>
+        <button class="btn" id="btnReplay">🎬 Gerar vídeo (com o estilo escolhido)</button>
         <button class="btn" id="btnCopy">📋 Copiar texto do resultado</button>
         <button class="btn" id="btnReceipt">🧾 Baixar comprovante (.json)</button>
         <button class="btn" id="btnAgain">🔁 Sortear de novo</button>
@@ -295,11 +317,12 @@ https://instagram.com/carla.lima"></textarea>
 </div>
 
 <div id="stage">
-  <div id="count" class="hide"></div>
-  <div class="lbl" id="stageLbl">Sorteando…</div>
-  <div id="roll"></div>
-  <div id="rollText"></div>
-  <div class="btns" style="margin-top:28px"><button class="btn" id="btnSkip">Pular animação</button></div>
+  <canvas id="stageCanvas" width="1080" height="1920"></canvas>
+  <div class="btns" style="margin-top:14px;justify-content:center">
+    <span class="hint" id="recBadge" style="margin:0;color:#ff5d6c">● gravando vídeo</span>
+    <button class="btn" id="btnFull">⛶ Tela cheia</button>
+    <button class="btn" id="btnSkip">Pular animação</button>
+  </div>
 </div>
 
 <script>
@@ -785,34 +808,242 @@ async function runDraw(tickets, seed, nWin, nAlt){
   return { listHash, key, winners: picked.slice(0, nWin), alternates: picked.slice(nWin) };
 }
 
-/* ---------------- Animação ---------------- */
-let skip = false;
-const sleep = ms => new Promise(r => setTimeout(r, skip ? 0 : ms));
-$("#btnSkip").onclick = () => { skip = true; };
-async function animate(result){
-  const st = $("#stage"); st.classList.add("on"); skip = false;
-  const names = [...new Set(pool.map(p => p.username))];
-  const cnt = $("#count"), roll = $("#roll"), txt = $("#rollText"), lbl = $("#stageLbl");
-  roll.textContent = ""; txt.textContent = ""; lbl.textContent = "Preparando…";
-  cnt.classList.remove("hide");
-  for (const n of [3, 2, 1]){ if (skip) break; cnt.textContent = n; cnt.style.animation = "none"; void cnt.offsetWidth; cnt.style.animation = "pop .6s ease"; await sleep(800); }
-  cnt.classList.add("hide");
-  const all = [...result.winners.map((w, i) => [w, `${i + 1}º ganhador`, true]), ...result.alternates.map((w, i) => [w, `${i + 1}º suplente`, false])];
-  for (const [w, label, isWin] of all){
-    if (skip) break;
-    lbl.textContent = "Sorteando " + label + "…"; txt.textContent = ""; roll.classList.remove("final");
-    const total = isWin ? 34 : 18;
-    for (let k = 0; k < total && !skip; k++){
-      roll.textContent = "@" + names[Math.floor(Math.random() * names.length)];
-      await sleep(40 + Math.pow(k / total, 3) * 260);
-    }
-    roll.textContent = "@" + w.username; roll.classList.add("final");
-    lbl.textContent = "🏆 " + label; txt.textContent = w.text ? "“" + w.text.slice(0, 160) + "”" : "";
-    if (isWin) confetti();
-    await sleep(isWin ? 2200 : 1200);
-  }
-  st.classList.remove("on");
+/* ---------------- Palco 9:16 (apresentação + vídeo) ---------------- */
+const SW = 1080, SH = 1920, TAU = Math.PI * 2;
+const EMOJI = "'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif";
+const SANS = "system-ui,'Segoe UI',Roboto,Arial,sans-serif", SERIF = "Georgia,'Times New Roman',serif";
+function lin(x, a, b, stops){ const g = x.createLinearGradient(a[0], a[1], b[0], b[1]); stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c)); return g; }
+function glow(x, cx, cy, r, color){ const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, color); g.addColorStop(1, "transparent"); x.fillStyle = g; x.fillRect(0, 0, SW, SH); }
+const THEMES = {
+  classico:   { font: SANS, text: "#fff", muted: "#c9bde0", onBg: "#fff", accent: ["#ffb36b", "#ff7ab0"], panel: "rgba(13,11,20,.86)", band: "rgba(255,255,255,.07)",
+                seg: ["#ff6a3d", "#ff2e7e", "#8a3cff", "#c13cff", "#ff8a3d", "#5b3cff"], segText: "#fff", confetti: ["#ff6a3d","#ff2e7e","#8a3cff","#ffc548","#3ddc97","#fff"],
+                bg(x){ x.fillStyle = lin(x, [0, 0], [SW, SH], ["#ff6a3d", "#ff2e7e", "#8a3cff"]); x.fillRect(0, 0, SW, SH); } },
+  celebracao: { font: SANS, text: "#2b1236", muted: "#7a4f74", onBg: "#5a1d3a", accent: ["#ef476f", "#7b2cbf"], panel: "rgba(255,255,255,.93)", band: "rgba(239,71,111,.10)",
+                seg: ["#ef476f", "#ffd166", "#06d6a0", "#118ab2", "#7b2cbf", "#ff8fab"], segText: "#fff", confetti: ["#ef476f","#ffd166","#06d6a0","#118ab2","#7b2cbf"],
+                bg(x){ x.fillStyle = lin(x, [0, 0], [SW, SH], ["#ffd166", "#ff8fab", "#ef476f"]); x.fillRect(0, 0, SW, SH);
+                  const c = ["#fff", "#7b2cbf", "#06d6a0", "#118ab2"]; for (let i = 0; i < 70; i++){ x.fillStyle = c[i % 4]; x.globalAlpha = .55; x.beginPath(); x.arc((i * 377) % SW, (i * 811) % SH, 6 + (i % 5) * 3, 0, TAU); x.fill(); } x.globalAlpha = 1; } },
+  neon:       { font: SANS, text: "#eafcff", muted: "#8fd3ff", onBg: "#8fd3ff", accent: ["#00f0ff", "#ff2bd6"], panel: "rgba(8,4,24,.84)", panelGlow: "#00f0ff", band: "rgba(0,240,255,.08)",
+                seg: ["#0b1a3a", "#2a0b3a"], segStroke: "#00f0ff", segText: "#eafcff", textGlow: true, confetti: ["#00f0ff","#ff2bd6","#b6ff00","#fff"],
+                bg(x){ x.fillStyle = "#06021a"; x.fillRect(0, 0, SW, SH); glow(x, 150, 250, 800, "rgba(0,240,255,.35)"); glow(x, 950, 1700, 900, "rgba(255,43,214,.35)"); } },
+  edClaro:    { font: SERIF, text: "#111", muted: "#6b6b6b", onBg: "#111", accent: ["#111", "#111"], frame: "#111", band: "rgba(0,0,0,.05)",
+                seg: ["#111", "#f3efe6", "#c8b48a"], segText: ["#f3efe6", "#111", "#111"], segStroke: "#111", confetti: ["#111","#c8b48a","#777"],
+                bg(x){ x.fillStyle = "#f3efe6"; x.fillRect(0, 0, SW, SH); } },
+  edEscuro:   { font: SERIF, text: "#f3efe6", muted: "#9b958a", onBg: "#e8c27a", accent: ["#e8c27a", "#f6dfae"], frame: "#e8c27a", band: "rgba(232,194,122,.08)",
+                seg: ["#1d1d1d", "#e8c27a"], segText: ["#e8c27a", "#121212"], segStroke: "#e8c27a", confetti: ["#e8c27a","#f6dfae","#fff"],
+                bg(x){ x.fillStyle = "#121212"; x.fillRect(0, 0, SW, SH); } },
+  duotone:    { font: SANS, text: "#fff", muted: "#ffe2ea", onBg: "#fff", accent: ["#fff", "#ffe14d"], panel: "rgba(0,0,0,.22)", band: "rgba(255,255,255,.12)",
+                seg: ["#1f4bff", "#ff3d6e"], segText: "#fff", segStroke: "#fff", confetti: ["#fff","#ffe14d","#1f4bff","#ff3d6e"],
+                bg(x){ x.fillStyle = lin(x, [0, 0], [SW, SH], ["#1f4bff", "#ff3d6e"]); x.fillRect(0, 0, SW, SH);
+                  x.globalAlpha = .18; x.fillStyle = "#fff"; x.beginPath(); x.arc(SW, 0, 620, 0, TAU); x.fill(); x.beginPath(); x.arc(0, SH, 520, 0, TAU); x.fill(); x.globalAlpha = 1; } },
+};
+const F = (th, w, s) => `${w} ${s}px ${th.font}`;
+const accentFill = (x, th) => lin(x, [160, 0], [SW - 160, 0], th.accent);
+function paintBg(x, th){
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.shadowBlur = 0;
+  th.bg(x);
+  if (th.panel){ x.save(); x.fillStyle = th.panel; if (th.panelGlow){ x.shadowColor = th.panelGlow; x.shadowBlur = 50; } roundRect(x, 70, 150, SW - 140, SH - 300, 60); x.fill(); x.restore(); }
+  if (th.frame){ x.save(); x.strokeStyle = th.frame; x.lineWidth = 5; x.strokeRect(60, 60, SW - 120, SH - 120); x.lineWidth = 1.5; x.strokeRect(80, 80, SW - 160, SH - 160); x.restore(); }
 }
+function brand(x, th){ x.save(); x.textAlign = "center"; x.fillStyle = th.onBg; x.globalAlpha = .85; x.font = F(th, 600, 30); x.fillText("Sorteio Livre · sorteio verificável", SW / 2, SH - 92); x.restore(); }
+function wrapLines(x, t, max, maxLines){
+  const words = String(t).split(/\s+/); const lines = []; let line = "";
+  for (const w of words){ const test = line ? line + " " + w : w; if (x.measureText(test).width > max && line){ lines.push(line); line = w; } else line = test; }
+  if (line) lines.push(line);
+  if (lines.length > maxLines){ lines.length = maxLines; lines[maxLines - 1] = lines[maxLines - 1].replace(/.{0,2}$/, "") + "…"; }
+  return lines;
+}
+function txt(x, th, t, cx, y, font, color, max){ x.font = font; x.fillStyle = color; if (th.textGlow){ x.shadowColor = th.accent[0]; x.shadowBlur = 25; } fitText(x, t, cx, y, max || SW - 220, parseInt(font.match(/(\d+)px/)[1])); x.shadowBlur = 0; }
+const easeOut = p => 1 - Math.pow(1 - Math.min(1, Math.max(0, p)), 4);
+const easeBack = p => { p = Math.min(1, Math.max(0, p)); const c = 1.70158; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+
+function makeConfetti(th){
+  const P = [];
+  return {
+    burst(n, y = 820){ for (let i = 0; i < n; i++) P.push({ x: SW / 2 + (Math.random() - .5) * 200, y, vx: (Math.random() - .5) * 38, vy: -Math.random() * 42 - 12, s: 12 + Math.random() * 16, c: th.confetti[i % th.confetti.length], r: Math.random() * 6, vr: (Math.random() - .5) * .5 }); },
+    step(x, dt){ const k = Math.min(3, dt / 16.7);
+      for (let i = P.length - 1; i >= 0; i--){ const p = P[i]; p.vy += 1.15 * k; p.vx *= Math.pow(.985, k); p.x += p.vx * k; p.y += p.vy * k; p.r += p.vr * k;
+        if (p.y > SH + 60){ P.splice(i, 1); continue; }
+        x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); } },
+  };
+}
+function shuffled(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// Monta a "linha do tempo" do vídeo. O resultado já foi sorteado de forma criptográfica;
+// a animação só revela (o Math.random aqui é apenas visual).
+function buildScene(d, mode){
+  const src = d.participants && d.participants.length ? d.participants : [...d.winners, ...d.alternates];
+  const names = [...new Set(src.map(p => p.username))];
+  const segs = [{ type: "intro", dur: 2200 }, { type: "count", dur: 2400 }];
+  const picks = [...d.winners.map((w, i) => ({ w, label: d.winners.length > 1 ? `${i + 1}º ganhador` : "ganhador(a)", win: true })),
+                 ...d.alternates.map((w, i) => ({ w, label: `${i + 1}º suplente`, win: false }))];
+  for (const p of picks){
+    const m = !p.win && d.alternates.length > 3 ? "quick" : mode;
+    if (m === "wheel"){
+      const others = shuffled(names.filter(n => n !== p.w.username)).slice(0, 15);
+      const pos = Math.floor(Math.random() * (others.length + 1));
+      others.splice(pos, 0, p.w.username);
+      const a = TAU / others.length;
+      const target = (((-Math.PI / 2 - (pos + .5) * a) % TAU) + TAU) % TAU;
+      segs.push({ type: "wheel", dur: p.win ? 5600 : 4000, items: others, theta: TAU * (p.win ? 7 : 5) + target, ...p });
+    } else if (m === "names"){
+      const total = p.win ? 34 : 20, seq = []; let t = 0;
+      for (let k = 0; k < total; k++){ seq.push({ t, n: k === total - 1 ? p.w.username : names[Math.floor(Math.random() * names.length)] }); t += 45 + Math.pow(k / total, 3) * 300; }
+      segs.push({ type: "names", dur: t + 200, seq, ...p });
+    } else {
+      segs.push({ type: "quick", dur: 900, names, ...p });
+    }
+    segs.push({ type: "hold", dur: p.win ? 2600 : 1500, confetti: p.win, ...p });
+  }
+  segs.push({ type: "final", dur: 4200, confetti: true });
+  return segs;
+}
+
+function drawWheel(x, th, items, ang, cx, cy, R){
+  const a = TAU / items.length;
+  for (let i = 0; i < items.length; i++){
+    const s = ang + i * a;
+    x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, R, s, s + a); x.closePath();
+    x.fillStyle = th.seg[i % th.seg.length]; if (items.length % th.seg.length === 1 && i === items.length - 1) x.fillStyle = th.seg[1 % th.seg.length];
+    x.fill(); if (th.segStroke){ x.strokeStyle = th.segStroke; x.lineWidth = 3; x.stroke(); }
+    x.save(); x.translate(cx, cy); x.rotate(s + a / 2); x.textAlign = "right"; x.textBaseline = "middle";
+    let fs = Math.max(20, Math.min(44, Math.floor(R * a * 0.42)));
+    let label = "@" + items[i];
+    x.font = F(th, 700, fs); while (x.measureText(label).width > R - 115 && fs > 22){ fs -= 2; x.font = F(th, 700, fs); }
+    x.fillStyle = Array.isArray(th.segText) ? th.segText[i % th.segText.length] : th.segText;
+    while (x.measureText(label).width > R - 115 && label.length > 4) label = label.slice(0, -2) + "…";
+    x.fillText(label, R - 28, 0); x.restore();
+  }
+  x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.lineWidth = 10; x.strokeStyle = th.text; x.globalAlpha = .9; x.stroke(); x.globalAlpha = 1;
+  x.beginPath(); x.arc(cx, cy, 78, 0, TAU); x.fillStyle = th.panel ? "#fff" : th.text; x.fill();
+  x.font = `70px ${EMOJI}`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("🎁", cx, cy + 4); x.textBaseline = "alphabetic";
+  // ponteiro
+  x.beginPath(); x.moveTo(cx - 38, cy - R - 46); x.lineTo(cx + 38, cy - R - 46); x.lineTo(cx, cy - R + 24); x.closePath();
+  x.fillStyle = accentFill(x, th); x.fill(); x.lineWidth = 4; x.strokeStyle = th.text; x.stroke();
+}
+
+function drawSeg(x, g, t, d, th){
+  x.textAlign = "center";
+  const label = g.label ? g.label.toUpperCase() : "";
+  if (g.type === "intro"){
+    const p = easeBack(t / 600);
+    x.save(); x.translate(SW / 2, 470); x.scale(p, p); x.font = `170px ${EMOJI}`; x.fillText("🎁", 0, 0); x.restore();
+    x.font = F(th, 800, 70); x.fillStyle = th.text;
+    wrapLines(x, d.title.toUpperCase(), SW - 240, 3).forEach((l, i) => txt(x, th, l, SW / 2, 660 + i * 84, F(th, 800, 70), th.text));
+    txt(x, th, "SORTEIO AO VIVO", SW / 2, 1000, F(th, 700, 44), accentFill(x, th));
+    txt(x, th, `${d.totalPeople.toLocaleString("pt-BR")} participantes`, SW / 2, 1110, F(th, 600, 54), th.text);
+    txt(x, th, new Date(d.date).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }), SW / 2, 1185, F(th, 400, 38), th.muted);
+    if (d.postUrl) txt(x, th, d.postUrl.replace(/^https?:\/\/(www\.)?/, "").replace(/\?.*$/, ""), SW / 2, 1520, F(th, 400, 30), th.muted);
+  } else if (g.type === "count"){
+    const n = Math.max(1, 3 - Math.floor(t / 800)), p = easeBack((t % 800) / 420);
+    txt(x, th, "PREPARADOS?", SW / 2, 560, F(th, 700, 50), th.muted);
+    x.save(); x.translate(SW / 2, 1150); x.scale(p, p); x.font = F(th, 900, 460); x.fillStyle = lin(x, [-200, 0], [200, 0], th.accent);
+    if (th.textGlow){ x.shadowColor = th.accent[1]; x.shadowBlur = 40; } x.fillText(String(n), 0, 0); x.restore();
+  } else if (g.type === "wheel"){
+    txt(x, th, "SORTEANDO " + label + "…", SW / 2, 330, F(th, 700, 50), th.muted);
+    drawWheel(x, th, g.items, g.theta * easeOut(t / (g.dur - 300)), SW / 2, 1000, 430);
+  } else if (g.type === "names"){
+    txt(x, th, "SORTEANDO " + label + "…", SW / 2, 420, F(th, 700, 50), th.muted);
+    let i = 0; while (i + 1 < g.seq.length && g.seq[i + 1].t <= t) i++;
+    x.fillStyle = th.band; roundRect(x, 110, 840, SW - 220, 210, 40); x.fill();
+    const prev = g.seq[(i + g.seq.length - 1) % g.seq.length].n, next = g.seq[(i + 1) % g.seq.length].n;
+    x.globalAlpha = .28; txt(x, th, "@" + prev, SW / 2, 780, F(th, 700, 60), th.text); txt(x, th, "@" + next, SW / 2, 1200, F(th, 700, 60), th.text); x.globalAlpha = 1;
+    txt(x, th, "@" + g.seq[i].n, SW / 2, 975, F(th, 900, 88), accentFill(x, th), SW - 260);
+  } else if (g.type === "quick"){
+    txt(x, th, "SORTEANDO " + label + "…", SW / 2, 420, F(th, 700, 50), th.muted);
+    const n = t < 650 ? g.names[Math.floor(t / 55 + g.names.length / 2) % g.names.length] : g.w.username;
+    txt(x, th, "@" + n, SW / 2, 975, F(th, 900, 88), accentFill(x, th), SW - 260);
+  } else if (g.type === "hold"){
+    const p = easeBack(t / 520);
+    txt(x, th, (g.win ? "🏆 " : "") + label, SW / 2, 560, F(th, 800, 58), th.muted);
+    x.save(); x.translate(SW / 2, 900); x.scale(p, p); txt(x, th, "@" + g.w.username, 0, 0, F(th, 900, 104), lin(x, [-380, 0], [380, 0], th.accent), SW - 240); x.restore();
+    if (g.w.text){
+      x.font = F(th, 400, 40);
+      wrapLines(x, "“" + g.w.text + "”", SW - 300, 4).forEach((l, i) => txt(x, th, l, SW / 2, 1040 + i * 56, F(th, 400, 40), th.text));
+    }
+    txt(x, th, `entre ${d.totalPeople.toLocaleString("pt-BR")} participantes`, SW / 2, 1420, F(th, 500, 38), th.muted);
+  } else if (g.type === "final"){
+    drawResultContent(x, d, th, easeBack(t / 600));
+  }
+}
+
+let stageAbort = null;
+function pickMime(){
+  if (!window.MediaRecorder) return null;
+  return ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "";
+}
+function playScene(d, { mode, theme, record, full }){
+  const th = THEMES[theme] || THEMES.classico;
+  const cv = $("#stageCanvas"), x = cv.getContext("2d");
+  const segs = buildScene(d, mode);
+  const total = segs.reduce((s, g) => s + g.dur, 0);
+  const conf = makeConfetti(th);
+  const stage = $("#stage"); stage.classList.add("on");
+  if (full && stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
+  let rec = null, chunks = [], mime = record ? pickMime() : null;
+  if (record && mime !== null && cv.captureStream){
+    try {
+      rec = new MediaRecorder(cv.captureStream(30), { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 8_000_000 });
+      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    } catch { rec = null; }
+  }
+  $("#recBadge").classList.toggle("hide", !rec);
+  return new Promise(resolve => {
+    let start = null, last = 0, aborted = false;
+    stageAbort = () => { aborted = true; };
+    const finish = async completed => {
+      let video = null;
+      if (rec && rec.state !== "inactive"){
+        await new Promise(r => { rec.onstop = r; rec.stop(); });
+        if (completed && chunks.length){ const type = (rec.mimeType || mime || "video/webm").split(";")[0]; video = { blob: new Blob(chunks, { type }), ext: type.includes("mp4") ? "mp4" : "webm" }; }
+      }
+      stage.classList.remove("on");
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      stageAbort = null; resolve({ completed, video, recorded: !!rec });
+    };
+    const frame = now => {
+      if (aborted) return finish(false);
+      if (start === null){ start = now; last = now; if (rec) rec.start(500); }
+      const t = now - start, dt = now - last; last = now;
+      if (t >= total + 200) return finish(true);
+      let acc = 0, seg = segs[segs.length - 1], st = seg.dur;
+      for (const g of segs){ if (t < acc + g.dur){ seg = g; st = t - acc; break; } acc += g.dur; }
+      paintBg(x, th);
+      drawSeg(x, seg, st, d, th);
+      if (seg.confetti && !seg.fired){ seg.fired = true; conf.burst(seg.type === "final" ? 120 : 170); }
+      conf.step(x, dt);
+      brand(x, th);
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+}
+$("#btnSkip").onclick = () => stageAbort && stageAbort();
+$("#btnFull").onclick = () => { const s = $("#stage"); document.fullscreenElement ? document.exitFullscreen() : s.requestFullscreen && s.requestFullscreen().catch(() => {}); };
+
+let lastVideo = null;
+function setVideo(r){
+  lastVideo = r && r.video;
+  $("#btnVideo").classList.toggle("hide", !lastVideo);
+  if (lastVideo) $("#btnVideo").textContent = `🎬 Baixar vídeo do sorteio (${lastVideo.ext.toUpperCase()})`;
+  if (r && r.recorded && !r.completed) $("#btnReplay").textContent = "🎬 Gerar vídeo (a animação foi pulada)";
+  else $("#btnReplay").textContent = "🎬 Gerar vídeo (com o estilo escolhido)";
+}
+const sceneOpts = extra => ({ mode: $("#revealMode").value, theme: $("#cardTheme").value, record: $("#recVideo").checked, full: $("#fullOnDraw").checked, ...extra });
+$("#btnVideo").onclick = async () => {
+  if (!lastVideo) return;
+  const name = `sorteio-${lastDraw.date.slice(0, 10)}.${lastVideo.ext}`;
+  const file = new File([lastVideo.blob], name, { type: lastVideo.blob.type });
+  if (navigator.canShare && /Android|iPhone|iPad/i.test(navigator.userAgent) && navigator.canShare({ files: [file] })){
+    try { await navigator.share({ files: [file], title: lastDraw.title }); return; } catch {}
+  }
+  download(name, lastVideo.blob);
+};
+$("#btnReplay").onclick = async () => {
+  if (!lastDraw) return;
+  const b = $("#btnReplay"); b.disabled = true;
+  setVideo(await playScene(lastDraw, sceneOpts({ record: true })));
+  b.disabled = false;
+};
 
 function confetti(){
   const c = $("#confetti"), x = c.getContext("2d");
@@ -847,7 +1078,8 @@ $("#btnDraw").onclick = async () => {
     winners: res.winners, alternates: res.alternates,
     participants: pool,
   };
-  if ($("#anim").checked) await animate(res); else confetti();
+  if ($("#anim").checked) setVideo(await playScene(lastDraw, sceneOpts()));
+  else { confetti(); setVideo(null); }
   renderResult(lastDraw);
   saveHistory(lastDraw);
   btn.disabled = false;
@@ -875,34 +1107,29 @@ $("#btnCopy").onclick = async () => { await navigator.clipboard.writeText(result
 $("#btnReceipt").onclick = () => download(`comprovante-sorteio-${lastDraw.date.slice(0, 10)}.json`, JSON.stringify(lastDraw, null, 2), "application/json");
 
 /* ---------------- Imagem para Stories ---------------- */
-$("#btnCert").onclick = () => {
-  const d = lastDraw, W = 1080, H = 1920;
-  const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
-  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#ff6a3d"); g.addColorStop(.5, "#ff2e7e"); g.addColorStop(1, "#8a3cff");
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.fillStyle = "rgba(13,11,20,.86)"; roundRect(x, 70, 150, W - 140, H - 300, 60); x.fill();
-  x.textAlign = "center"; x.fillStyle = "#fff";
-  x.font = "130px system-ui,Segoe UI Emoji"; x.fillText("🏆", W / 2, 360);
-  x.font = "800 64px system-ui,Segoe UI"; wrap(x, d.title.toUpperCase(), W / 2, 470, W - 240, 76);
-  x.font = "500 38px system-ui,Segoe UI"; x.fillStyle = "#c9bde0"; x.fillText(d.winners.length > 1 ? "GANHADORES" : "GANHADOR(A)", W / 2, 640);
-  let y = 740;
-  const big = d.winners.length <= 3 ? 76 : d.winners.length <= 6 ? 56 : 40;
-  d.winners.slice(0, 12).forEach((w, i) => {
-    x.font = `800 ${big}px system-ui,Segoe UI`;
-    const gg = x.createLinearGradient(200, 0, W - 200, 0); gg.addColorStop(0, "#ffb36b"); gg.addColorStop(1, "#ff7ab0");
-    x.fillStyle = gg; fitText(x, (d.winners.length > 1 ? `${i + 1}º  ` : "") + "@" + w.username, W / 2, y, W - 220, big);
-    y += big + 34;
-  });
+function drawResultContent(x, d, th, pop = 1){
+  x.save(); x.textAlign = "center";
+  x.save(); x.translate(SW / 2, 370); x.scale(pop, pop); x.font = `150px ${EMOJI}`; x.fillText("🏆", 0, 0); x.restore();
+  x.font = F(th, 800, 64);
+  const tl = wrapLines(x, d.title.toUpperCase(), SW - 240, 2);
+  tl.forEach((l, i) => txt(x, th, l, SW / 2, 500 + i * 76, F(th, 800, 64), th.text));
+  let y = 500 + tl.length * 76 + 70;
+  txt(x, th, d.winners.length > 1 ? "GANHADORES" : "GANHADOR(A)", SW / 2, y, F(th, 600, 40), th.muted); y += 105;
+  const big = d.winners.length <= 3 ? 80 : d.winners.length <= 6 ? 58 : 40;
+  d.winners.slice(0, 12).forEach((w, i) => { txt(x, th, (d.winners.length > 1 ? `${i + 1}º  ` : "") + "@" + w.username, SW / 2, y, F(th, 900, big), accentFill(x, th), SW - 220); y += big + 34; });
   if (d.alternates.length){
-    y += 30; x.font = "500 34px system-ui,Segoe UI"; x.fillStyle = "#c9bde0"; x.fillText("SUPLENTES", W / 2, y); y += 56;
-    x.font = "600 38px system-ui,Segoe UI"; x.fillStyle = "#fff";
-    d.alternates.slice(0, 6).forEach((w, i) => { fitText(x, `${i + 1}º  @${w.username}`, W / 2, y, W - 240, 38); y += 54; });
+    y += 30; txt(x, th, "SUPLENTES", SW / 2, y, F(th, 600, 34), th.muted); y += 58;
+    d.alternates.slice(0, 6).forEach((w, i) => { txt(x, th, `${i + 1}º  @${w.username}`, SW / 2, y, F(th, 600, 38), th.text, SW - 240); y += 54; });
   }
-  x.fillStyle = "#a99cbf"; x.font = "400 30px system-ui,Segoe UI";
-  x.fillText(`${d.totalPeople} participantes válidos · ${new Date(d.date).toLocaleDateString("pt-BR")} ${new Date(d.date).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`, W / 2, H - 290);
-  x.font = "400 24px Consolas,monospace";
-  x.fillText("hash " + d.listHash.slice(0, 24) + "…  semente " + String(d.seed).slice(0, 16), W / 2, H - 245);
-  x.fillStyle = "#fff"; x.font = "700 34px system-ui,Segoe UI"; x.fillText("Parabéns! 🎉", W / 2, H - 190);
+  txt(x, th, `${d.totalPeople.toLocaleString("pt-BR")} participantes válidos · ${new Date(d.date).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`, SW / 2, SH - 300, F(th, 400, 30), th.muted);
+  txt(x, th, "hash " + d.listHash.slice(0, 24) + "…  semente " + String(d.seed).slice(0, 16), SW / 2, SH - 255, "400 24px Consolas,monospace", th.muted);
+  txt(x, th, "Parabéns! 🎉", SW / 2, SH - 195, F(th, 700, 36), th.text);
+  x.restore();
+}
+$("#btnCert").onclick = () => {
+  const d = lastDraw, th = THEMES[$("#cardTheme").value] || THEMES.classico;
+  const c = document.createElement("canvas"); c.width = SW; c.height = SH; const x = c.getContext("2d");
+  paintBg(x, th); drawResultContent(x, d, th); brand(x, th);
   c.toBlob(b => download(`resultado-sorteio-${d.date.slice(0, 10)}.png`, b), "image/png");
 };
 function roundRect(x, a, b, w, h, r){ x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }

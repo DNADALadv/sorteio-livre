@@ -115,10 +115,12 @@ async function apifyRun(actor, input){
 }
 const pick = (...v) => v.find(x => x != null && x !== "");
 function toComment(it){
-  const username = pick(it.ownerUsername, it.owner && it.owner.username, it.uniqueId, it.user && (it.user.uniqueId || it.user.username), it.author && (it.author.uniqueId || it.author.username), it.username);
+  const username = pick(it.ownerUsername, it.owner && it.owner.username, it.author && it.author.username, it.user && it.user.username, it.uniqueId, it.user && (it.user.uniqueId || it.user.username), it.author && (it.author.uniqueId || it.author.username), it.username);
   const text = pick(it.text, it.comment, it.content, "");
-  return username ? { username: String(username), text: String(text) } : null;
+  return username ? { username: String(username), text: String(text), id: pick(it.id, it.pk, it.commentId), ts: pick(it.timestamp, it.createdAt) } : null;
 }
+// tira linhas repetidas (mesmo id de comentário)
+function dedupe(list){ const seen = new Set(); return list.filter(c => { const k = c.id || (c.username + "\u0000" + c.text + "\u0000" + (c.ts || "")); if (seen.has(k)) return false; seen.add(k); return true; }).map(({ id, ts, ...c }) => c); }
 function flatten(items){
   const out = [];
   for (const it of items){
@@ -130,21 +132,26 @@ function flatten(items){
 }
 async function fetchByLink(L){
   if (L.platform === "instagram"){
+    // memo23: no plano grátis do Apify devolve TODOS os @ (o texto vem cortado); o oficial do Apify para em ~15
+    const commentsP = apifyRun("memo23~apify-instagram-comments-scraper", { startUrls: [{ url: L.url }], directUrls: [L.url], maxItems: MAX_COMMENTS, resultsLimit: MAX_COMMENTS, includeNestedComments: true })
+      .then(r => r.some(x => x && !x.error && toComment(x)) ? r : Promise.reject(new Error("vazio")))
+      .catch(() => apifyRun("apify~instagram-comment-scraper", { directUrls: [L.url], resultsLimit: MAX_COMMENTS, includeNestedComments: true, isNewestComments: false }));
     const [comments, details] = await Promise.all([
-      apifyRun("apify~instagram-comment-scraper", { directUrls: [L.url], resultsLimit: MAX_COMMENTS, includeNestedComments: true, isNewestComments: false }),
+      commentsP,
       apifyRun("apify~instagram-scraper", { directUrls: [L.url], resultsType: "details", resultsLimit: 1, addParentData: false }).catch(() => []),
     ]);
     const d = details.find(x => x && !x.error) || {};
     return {
       platform: "instagram", url: L.url,
+      partialText: comments.some(x => x && x.freePlanNote),
       post: { owner: pick(d.ownerUsername, d.owner && d.owner.username), ownerName: pick(d.ownerFullName), caption: d.caption || "", thumbnail: pick(d.displayUrl, d.thumbnailUrl), commentsCount: d.commentsCount, likes: d.likesCount, timestamp: d.timestamp },
-      comments: flatten(comments),
+      comments: dedupe(flatten(comments)),
     };
   }
   const items = await apifyRun("clockworks~tiktok-comments-scraper", { postURLs: [L.url], commentsPerPost: MAX_COMMENTS, maxRepliesPerComment: 50, resultsPerPage: MAX_COMMENTS });
   const first = items.find(x => x && !x.error) || {};
   const owner = L.owner || (/\/@([^/]+)\//.exec(first.videoWebUrl || "") || [])[1];
-  return { platform: "tiktok", url: first.videoWebUrl || L.url, post: { owner, caption: "", commentsCount: undefined }, comments: flatten(items) };
+  return { platform: "tiktok", url: first.videoWebUrl || L.url, post: { owner, caption: "", commentsCount: undefined }, comments: dedupe(flatten(items)) };
 }
 const linkCache = new Map(), linkHits = new Map();
 function rateOk(ip){

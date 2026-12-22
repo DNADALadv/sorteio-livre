@@ -135,13 +135,28 @@ function fbUser(it){
   const n = slug(it.profileName || (it.author && it.author.name));
   return n ? (id ? n + "." + id.slice(-4) : n) : (id ? "fb." + id : null);
 }
+// acha a foto de perfil em qualquer formato de leitor
+const AV_KEY = /^(profile_?pic(_?url)?(_?hd)?|profilePic(Url)?(HD)?|ownerProfilePicUrl|profilePicture(Url)?|profileImage(Url)?|avatar(Url|Thumb|Medium|Larger|_thumb|_medium)?|authorThumbnail|authorProfileImageUrl|authorAvatar|authorProfilePicture)$/i;
+function findAvatar(it){
+  for (const o of [it, it.owner, it.user, it.author, it.from, it.profile]){
+    if (!o || typeof o !== "object") continue;
+    for (const k of Object.keys(o)){
+      if (!AV_KEY.test(k)) continue;
+      let v = o[k];
+      if (v && typeof v === "object") v = v.url || (Array.isArray(v.url_list) && v.url_list[0]) || (Array.isArray(v) && (v[0]?.url || v[0])) || v.uri;
+      if (typeof v === "string" && /^https?:\/\//.test(v)) return v;
+    }
+  }
+  return undefined;
+}
 function toComment(it){
   if (!it || it.ok === false || it.error) return null;
-  if (it.profileName || it.profileUrl || it.facebookUrl){ const u = fbUser(it); return u ? { username: u, name: it.profileName || "", text: String(pick(it.text, "")), id: it.commentId || it.id } : null; }
+  if (it.profileName || it.profileUrl || it.facebookUrl){ const u = fbUser(it); return u ? { username: u, name: it.profileName || "", avatar: findAvatar(it), profile: it.profileUrl || undefined, text: String(pick(it.text, "")), id: it.commentId || it.id } : null; }
   const ytAuthor = typeof it.author === "string" ? it.author : pick(it.authorHandle, it.authorUsername, it.channelHandle);
   const username = pick(ytAuthor && String(ytAuthor).replace(/^@/, ""), it.ownerUsername, it.owner && it.owner.username, it.author && it.author.username, it.user && it.user.username, it.uniqueId, it.user && (it.user.uniqueId || it.user.username), it.author && (it.author.uniqueId || it.author.username), it.username);
   const text = pick(it.text, it.comment, it.content, "");
-  return username ? { username: String(username), text: String(text), id: pick(it.id, it.pk, it.commentId), ts: pick(it.timestamp, it.createdAt) } : null;
+  const name = pick(it.ownerFullName, it.owner && it.owner.full_name, it.user && it.user.nickname, it.authorName, it.author && it.author.nickname);
+  return username ? { username: String(username), name: name && String(name) !== String(username) ? String(name) : undefined, avatar: findAvatar(it), text: String(text), id: pick(it.id, it.pk, it.commentId), ts: pick(it.timestamp, it.createdAt) } : null;
 }
 // tira linhas repetidas (mesmo id de comentário)
 function dedupe(list){ const seen = new Set(); return list.filter(c => { const k = c.id || (c.username + "\u0000" + c.text + "\u0000" + (c.ts || "")); if (seen.has(k)) return false; seen.add(k); return true; }).map(({ id, ts, ...c }) => c); }
@@ -226,6 +241,20 @@ async function handle(req, res){
     return fs.createReadStream(INDEX).pipe(res);
   }
   if (p === "/healthz") return send(res, 200, "ok");
+  // foto de perfil: repassada pelo próprio site para poder entrar no vídeo (sem bloqueio de origem)
+  if (p === "/api/avatar"){
+    let u; try { u = new URL(url.searchParams.get("u") || ""); } catch { return send(res, 400, "bad"); }
+    if (u.protocol !== "https:" || !/(^|\.)(cdninstagram\.com|fbcdn\.net|tiktokcdn(-[a-z]+)?\.com|ibyteimg\.com|ggpht\.com|googleusercontent\.com|ytimg\.com|fbsbx\.com)$/i.test(u.hostname)) return send(res, 403, "host");
+    try {
+      const r = await fetch(u, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0" } });
+      const type = r.headers.get("content-type") || "";
+      if (!r.ok || !/^image\//.test(type)) return send(res, 404, "no");
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (buf.length > 3e6) return send(res, 413, "big");
+      res.writeHead(200, { "Content-Type": type, "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" });
+      return res.end(buf);
+    } catch { return send(res, 502, "err"); }
+  }
   if (p === "/privacidade") return send(res, 200,
     "Sorteio Livre — Política de privacidade\n\n" +
     "1. Busca pelo link: quando você cola o link de uma publicação pública (Instagram, TikTok, YouTube ou Facebook), o servidor envia esse link a um serviço de leitura (Apify) e devolve ao seu navegador os nomes de usuário e textos dos comentários públicos. O resultado fica em memória por até 15 minutos para evitar buscas repetidas e não é gravado em banco de dados.\n\n" +

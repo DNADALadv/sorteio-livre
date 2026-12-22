@@ -127,6 +127,10 @@ details li{margin:4px 0}
 .winner .pos{width:42px;height:42px;border-radius:12px;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
 .winner.alt .pos{background:#efecf5;color:var(--ink2)}
 .winner .who{font-weight:750;font-size:17px;letter-spacing:-.2px}
+.winner .av{width:54px;height:54px;border-radius:50%;object-fit:cover;flex:none;padding:2px;background:var(--grad);box-shadow:0 4px 14px rgba(236,42,122,.25)}
+.winner .av.ini{display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;padding:0}
+.winner.alt .av{width:42px;height:42px;box-shadow:none}
+.winner.alt .av.ini{font-size:14px}
 .winner .who a{color:var(--text)!important}
 .winner .txt{color:var(--muted);font-size:13.5px;word-break:break-word}
 .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12.5px;word-break:break-all;color:inherit;opacity:.85}
@@ -517,6 +521,8 @@ let rawEntries = [];      // {username, text}
 let evaluated = [];       // {username, text, ok, reason}
 let pool = [];            // tickets: {username, text} canonical sorted
 let lastDraw = null;
+let curPlatform = null;           // rede de onde vieram os comentários (busca pelo link)
+const META = new Map();           // @ -> { avatar, profile, name }  (não entra no hash do sorteio)
 
 /* ---------------- Abas ---------------- */
 $$("#srcTabs .tab").forEach(t => t.onclick = () => {
@@ -632,6 +638,7 @@ function parseFileText(name, text){
 
 function loadEntries(entries, append, origin){
   if (!entries.length){ showMsg($("#srcMsg"), "err", "Não encontrei nenhum participante nesse conteúdo. Confira o formato (veja as dicas acima)."); return; }
+  if (!append){ META.clear(); curPlatform = null; }
   rawEntries = append ? rawEntries.concat(entries) : entries;
   showMsg($("#srcMsg"), "ok", `✅ ${entries.length} entrada(s) lidas de <b>${esc(origin)}</b>${append ? " e adicionadas" : ""}. Total carregado: <b>${rawEntries.length}</b>. Confira as regras no passo 2.`);
   recompute();
@@ -757,9 +764,12 @@ async function byLinkService(link){
     if (!$("#postUrl").value) $("#postUrl").value = j.url || link;
     if (!$("#title").value && j.post?.caption) $("#title").value = j.post.caption.split("\n")[0].slice(0, 60);
     const out = (j.comments || []).map(c => ({ username: normUser(c.username), text: c.text || "" }));
+    const meta = new Map();
+    (j.comments || []).forEach(c => { const u = normUser(c.username), m = meta.get(u) || {}; meta.set(u, { avatar: m.avatar || c.avatar, profile: m.profile || c.profile, name: m.name || c.name }); });
     const nUsers = new Set(out.map(e => e.username)).size;
     const plat = PLAT[j.platform] || "Publicação";
     loadEntries(out.filter(e => USERNAME_OK(e.username)), false, `${plat}${j.post?.owner ? " " + (/^(instagram|tiktok)$/.test(j.platform) ? "@" : "") + j.post.owner : ""}: ${out.length} comentários de ${nUsers} perfis`);
+    meta.forEach((v, k) => META.set(k, v)); curPlatform = j.platform;
     if (j.post?.owner){
       const ex = $("#excl"), o = "@" + normUser(String(j.post.owner).replace(/\s+/g, "."));
       if (!ex.value.toLowerCase().split(/[\s,]+/).includes(o)){ ex.value = (ex.value.trim() ? ex.value.trim() + "\n" : "") + o; recompute(); }
@@ -1044,6 +1054,39 @@ async function runDraw(tickets, seed, nWin, nAlt){
   return { listHash, key, winners: picked.slice(0, nWin), alternates: picked.slice(nWin) };
 }
 
+/* ---------------- Fotos de perfil ---------------- */
+const IMG = new Map(); // @ -> HTMLImageElement pronto para o canvas
+const avatarSrc = u => u ? "/api/avatar?u=" + encodeURIComponent(u) : "";
+function loadImg(src){
+  return new Promise(res => {
+    if (!src) return res(null);
+    const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async";
+    const to = setTimeout(() => res(null), 6000);
+    im.onload = () => { clearTimeout(to); res(im.naturalWidth ? im : null); };
+    im.onerror = () => { clearTimeout(to); res(null); };
+    im.src = src;
+  });
+}
+async function prepAvatars(d){
+  const list = [...(d.winners || []), ...(d.alternates || [])].slice(0, 24);
+  await Promise.all(list.map(async w => {
+    if (IMG.has(w.username)) return;
+    const im = await loadImg(avatarSrc(d.profiles?.[w.username]?.avatar));
+    if (im) IMG.set(w.username, im);
+  }));
+}
+function profileUrl(d, u){
+  const m = d.profiles?.[u] || {};
+  if (m.profile) return m.profile;
+  switch (d.platform){
+    case "tiktok": return `https://www.tiktok.com/@${u}`;
+    case "youtube": return `https://www.youtube.com/@${u}`;
+    case "facebook": return /\.\d{4}$/.test(u) ? "" : `https://www.facebook.com/${u}`;
+    default: return `https://www.instagram.com/${u}/`;
+  }
+}
+const handle = (d, u) => (d.platform === "facebook" ? "" : "@") + u;
+
 /* ---------------- Palco 9:16 (apresentação + vídeo) ---------------- */
 const SW = 1080, SH = 1920, TAU = Math.PI * 2;
 const EMOJI = "'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif";
@@ -1128,7 +1171,8 @@ function buildScene(d, mode){
     } else {
       segs.push({ type: "quick", dur: 900, names, ...p });
     }
-    segs.push({ type: "hold", dur: p.win ? 2600 : 1500, confetti: p.win, ...p });
+    if (p.win) segs.push({ type: "suspense", dur: 1500, ...p });
+    segs.push({ type: "hold", dur: p.win ? 5200 : 2400, confetti: p.win, ...p });
   }
   segs.push({ type: "final", dur: 4200, confetti: true });
   return segs;
@@ -1155,6 +1199,90 @@ function drawWheel(x, th, items, ang, cx, cy, R){
   // ponteiro
   x.beginPath(); x.moveTo(cx - 38, cy - R - 46); x.lineTo(cx + 38, cy - R - 46); x.lineTo(cx, cy - R + 24); x.closePath();
   x.fillStyle = accentFill(x, th); x.fill(); x.lineWidth = 4; x.strokeStyle = th.text; x.stroke();
+}
+
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// cor com transparência (aceita #abc e #aabbcc)
+function hexA(c, a){ let h = String(c).replace("#", ""); if (h.length === 3) h = h.split("").map(z => z + z).join(""); if (!/^[0-9a-f]{6}$/i.test(h)) return `rgba(255,255,255,${a})`; const n = parseInt(h, 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+function initials(u){ const p = u.replace(/[^a-z0-9]+/gi, " ").trim().split(" ").filter(Boolean); return ((p[0] || "?")[0] + (p[1] ? p[1][0] : (p[0] || "")[1] || "")).toUpperCase(); }
+// foto redonda com anel em degradê girando e brilho
+function drawAvatar(x, th, user, cx, cy, r, t, scale = 1){
+  x.save(); x.translate(cx, cy); x.scale(scale, scale);
+  const ringW = Math.max(10, r * .07);
+  x.save(); x.shadowColor = th.accent[1]; x.shadowBlur = r * .45;
+  x.rotate(t / 900);
+  const cg = x.createConicGradient ? x.createConicGradient(0, 0, 0) : null;
+  if (cg){ const st = [th.accent[0], th.accent[1], th.confetti[2 % th.confetti.length], th.accent[0]]; st.forEach((c, i) => cg.addColorStop(i / (st.length - 1), c)); }
+  x.beginPath(); x.arc(0, 0, r + ringW, 0, TAU); x.fillStyle = cg || lin(x, [-r, 0], [r, 0], th.accent); x.fill(); x.restore();
+  x.beginPath(); x.arc(0, 0, r + 3, 0, TAU); x.fillStyle = th.panel && !/rgba\(255/.test(th.panel) ? "#0d0b14" : "#fff"; x.fill();
+  x.save(); x.beginPath(); x.arc(0, 0, r - ringW * .35, 0, TAU); x.clip();
+  const im = IMG.get(user);
+  if (im){ const k = Math.max((2 * r) / im.naturalWidth, (2 * r) / im.naturalHeight); x.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); }
+  else {
+    x.fillStyle = lin(x, [-r, -r], [r, r], [th.accent[0], th.accent[1]]); x.fillRect(-r, -r, 2 * r, 2 * r);
+    x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = F(th, 800, Math.round(r * .78)); x.fillText(initials(user), 0, r * .04); x.textBaseline = "alphabetic";
+  }
+  x.restore(); x.restore();
+}
+// raios de luz girando atrás do ganhador
+function drawRays(x, th, cx, cy, t, alpha){
+  if (alpha <= 0) return;
+  x.save(); x.translate(cx, cy); x.rotate(t / 4200); x.globalAlpha = alpha;
+  const n = 18, R = 1250;
+  for (let i = 0; i < n; i++){
+    const a = i * TAU / n;
+    x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, a, a + TAU / n / 2.2); x.closePath();
+    const g = x.createRadialGradient(0, 0, 60, 0, 0, R); g.addColorStop(0, hexA(th.accent[i % 2], .8)); g.addColorStop(1, hexA(th.accent[i % 2], 0));
+    x.fillStyle = g; x.fill();
+  }
+  x.restore();
+  glow(x, cx, cy, 520, hexA(th.panelGlow || th.accent[1], .33));
+}
+// texto com reflexo de luz passando
+function shineText(x, th, t, cx, y, font, max, phase){
+  x.font = font; let w = x.measureText(t).width;
+  if (max && w > max){ let s = parseInt(/(\d+)px/.exec(font)[1]); while (w > max && s > 30){ s -= 3; font = font.replace(/\d+px/, s + "px"); x.font = font; w = x.measureText(t).width; } }
+  const a = cx - w / 2 - 40, b = cx + w / 2 + 40, p = clamp01(phase);
+  const g = x.createLinearGradient(a, 0, b, 0);
+  const c0 = th.accent[0], c1 = th.accent[1];
+  g.addColorStop(0, c0); g.addColorStop(Math.max(0, p - .12), c1 === c0 ? c0 : c1);
+  g.addColorStop(p, "#ffffff"); g.addColorStop(Math.min(1, p + .12), c0); g.addColorStop(1, c1);
+  txt(x, th, t, cx, y, font, g);
+}
+function pill(x, th, label, cx, y, alpha){
+  x.save(); x.globalAlpha = alpha; x.font = F(th, 800, 42);
+  const w = x.measureText(label).width + 90, h = 84;
+  x.shadowColor = "rgba(0,0,0,.25)"; x.shadowBlur = 30; x.shadowOffsetY = 10;
+  roundRect(x, cx - w / 2, y - h / 2, w, h, h / 2); x.fillStyle = accentFill(x, th); x.fill();
+  x.shadowColor = "transparent"; x.fillStyle = th.accent[0] === "#111" || th.accent[0] === "#fff" ? (th.accent[0] === "#111" ? "#fff" : "#111") : "#fff";
+  x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(label, cx, y + 2); x.textBaseline = "alphabetic"; x.restore();
+}
+function quoteCard(x, th, text, cx, y, alpha){
+  if (!text || alpha <= 0) return;
+  x.save(); x.globalAlpha = alpha; x.font = F(th, 500, 40);
+  const lines = wrapLines(x, text, SW - 340, 3), h = 70 + lines.length * 56;
+  roundRect(x, 130, y, SW - 260, h, 34); x.fillStyle = th.panel || th.band; x.fill();
+  if (th.frame){ x.lineWidth = 3; x.strokeStyle = th.frame; x.stroke(); }
+  x.font = `bold 120px ${SERIF}`; x.fillStyle = accentFill(x, th); x.globalAlpha = alpha * .5; x.textAlign = "left"; x.fillText("“", 160, y + 100); x.globalAlpha = alpha;
+  lines.forEach((l, i) => txt(x, th, l, cx, y + 70 + i * 56, F(th, 500, 40), th.panel && /rgba\(255/.test(th.panel) ? "#2b1236" : th.text));
+  x.restore();
+}
+// cena de revelação: foto + nome + comentário
+function drawReveal(x, th, d, g, t){
+  const big = g.win, cy = big ? 800 : 820, r = big ? 230 : 170;
+  const pIn = easeBack(clamp01(t / 750));
+  drawRays(x, th, SW / 2, cy, t, big ? .55 * clamp01(t / 500) : .25 * clamp01(t / 500));
+  pill(x, th, (big ? "🏆  " : "") + g.label.toUpperCase(), SW / 2, 380 - 40 * (1 - easeOut(clamp01(t / 500))), clamp01(t / 400));
+  drawAvatar(x, th, g.w.username, SW / 2, cy, r, t, pIn);
+  const nT = clamp01((t - 350) / 500), yN = cy + r + 150 + 40 * (1 - easeOut(nT));
+  x.save(); x.globalAlpha = nT;
+  shineText(x, th, handle(d, g.w.username), SW / 2, yN, F(th, 900, big ? 100 : 80), SW - 200, (t - 900) / 1300);
+  const nm = d.profiles?.[g.w.username]?.name;
+  if (nm) txt(x, th, nm, SW / 2, yN + 64, F(th, 500, 40), th.muted, SW - 260);
+  x.restore();
+  quoteCard(x, th, g.w.text, SW / 2, yN + (nm ? 110 : 60), clamp01((t - 900) / 500));
+  txt(x, th, `entre ${d.totalPeople.toLocaleString("pt-BR")} participantes`, SW / 2, SH - 250, F(th, 500, 36), th.muted);
+  if (big && t < 260){ x.save(); x.globalAlpha = 1 - t / 260; x.fillStyle = "#fff"; x.fillRect(0, 0, SW, SH); x.restore(); }
 }
 
 function drawSeg(x, g, t, d, th){
@@ -1188,17 +1316,17 @@ function drawSeg(x, g, t, d, th){
     txt(x, th, "SORTEANDO " + label + "…", SW / 2, 420, F(th, 700, 50), th.muted);
     const n = t < 650 ? g.names[Math.floor(t / 55 + g.names.length / 2) % g.names.length] : g.w.username;
     txt(x, th, "@" + n, SW / 2, 975, F(th, 900, 88), accentFill(x, th), SW - 260);
+  } else if (g.type === "suspense"){
+    const beat = 1 + .06 * Math.max(0, Math.sin(t / 1500 * TAU * 2.5)) ;
+    glow(x, SW / 2, 900, 600 + 200 * (t / 1500), hexA(th.panelGlow || th.accent[1], .27));
+    x.save(); x.translate(SW / 2, 900); x.scale(beat, beat);
+    txt(x, th, g.label.includes("º") && d.winners.length > 1 ? "E O " + g.label.toUpperCase() : "E QUEM GANHOU FOI…", 0, -20, F(th, 900, 72), th.text, SW - 160);
+    txt(x, th, "•".repeat(1 + Math.floor(t / 350) % 3), 0, 90, F(th, 900, 90), accentFill(x, th));
+    x.restore();
   } else if (g.type === "hold"){
-    const p = easeBack(t / 520);
-    txt(x, th, (g.win ? "🏆 " : "") + label, SW / 2, 560, F(th, 800, 58), th.muted);
-    x.save(); x.translate(SW / 2, 900); x.scale(p, p); txt(x, th, "@" + g.w.username, 0, 0, F(th, 900, 104), lin(x, [-380, 0], [380, 0], th.accent), SW - 240); x.restore();
-    if (g.w.text){
-      x.font = F(th, 400, 40);
-      wrapLines(x, "“" + g.w.text + "”", SW - 300, 4).forEach((l, i) => txt(x, th, l, SW / 2, 1040 + i * 56, F(th, 400, 40), th.text));
-    }
-    txt(x, th, `entre ${d.totalPeople.toLocaleString("pt-BR")} participantes`, SW / 2, 1420, F(th, 500, 38), th.muted);
+    drawReveal(x, th, d, g, t);
   } else if (g.type === "final"){
-    drawResultContent(x, d, th, easeBack(t / 600));
+    drawResultContent(x, d, th, easeBack(t / 600), t);
   }
 }
 
@@ -1246,6 +1374,7 @@ function playScene(d, { mode, theme, record, full }){
       paintBg(x, th);
       drawSeg(x, seg, st, d, th);
       if (seg.confetti && !seg.fired){ seg.fired = true; conf.burst(seg.type === "final" ? 120 : 170); }
+      if (seg.confetti && seg.type === "hold" && !seg.fired2 && st > 1400){ seg.fired2 = true; conf.burst(110, 300); }
       conf.step(x, dt);
       brand(x, th);
       requestAnimationFrame(frame);
@@ -1313,7 +1442,10 @@ $("#btnDraw").onclick = async () => {
     totalTickets: pool.length, totalPeople: new Set(pool.map(p => p.username)).size,
     winners: res.winners, alternates: res.alternates,
     participants: pool,
+    platform: curPlatform || undefined,
+    profiles: Object.fromEntries([...res.winners, ...res.alternates].map(w => [w.username, META.get(w.username) || {}])),
   };
+  await prepAvatars(lastDraw);
   if ($("#anim").checked) setVideo(await playScene(lastDraw, sceneOpts()));
   else { confetti(); setVideo(null); }
   renderResult(lastDraw);
@@ -1327,45 +1459,68 @@ function renderResult(d){
   $("#result").classList.remove("hide");
   $("#resTitle").textContent = d.title;
   $("#winners").innerHTML =
-    d.winners.map((w, i) => winnerHtml(w, `${i + 1}º`, "")).join("") +
-    (d.alternates.length ? `<p class="hint" style="margin:14px 0 8px">Suplentes (caso algum ganhador não responda ou não cumpra as regras):</p>` + d.alternates.map((w, i) => winnerHtml(w, `S${i + 1}`, "alt")).join("") : "");
+    d.winners.map((w, i) => winnerHtml(d, w, `${i + 1}º`, "")).join("") +
+    (d.alternates.length ? `<p class="hint" style="margin:14px 0 8px">Suplentes (caso algum ganhador não responda ou não cumpra as regras):</p>` + d.alternates.map((w, i) => winnerHtml(d, w, `S${i + 1}`, "alt")).join("") : "");
   $("#proof").innerHTML = `Data: ${new Date(d.date).toLocaleString("pt-BR")}<br>Participantes: ${d.totalPeople} pessoas / ${d.totalTickets} chances<br>Hash da lista (SHA-256): ${d.listHash}<br>Semente: ${esc(d.seed)}`;
 }
-function winnerHtml(w, pos, cls){
-  return `<div class="winner ${cls}"><div class="pos">${pos}</div><div style="min-width:0"><div class="who"><a href="https://www.instagram.com/${esc(w.username)}/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">@${esc(w.username)} ↗</a></div>${w.text ? `<div class="txt">${esc(w.text)}</div>` : ""}</div></div>`;
+function winnerHtml(d, w, pos, cls){
+  const m = d.profiles?.[w.username] || {}, link = profileUrl(d, w.username), h = esc(handle(d, w.username));
+  const pic = m.avatar ? `<img class="av" src="${esc(avatarSrc(m.avatar))}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'av ini',textContent:'${initials(w.username)}'}))">` : `<span class="av ini">${initials(w.username)}</span>`;
+  return `<div class="winner ${cls}"><div class="pos">${pos}</div>${pic}<div style="min-width:0"><div class="who">${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${h} ↗</a>` : h}</div>${m.name ? `<div class="txt" style="font-weight:600;color:var(--ink2)">${esc(m.name)}</div>` : ""}${w.text ? `<div class="txt">“${esc(w.text)}”</div>` : ""}</div></div>`;
 }
 function resultText(d){
-  return `🏆 ${d.title}\n\n` + d.winners.map((w, i) => `${i + 1}º ganhador: @${w.username}`).join("\n") +
-    (d.alternates.length ? "\n\nSuplentes:\n" + d.alternates.map((w, i) => `${i + 1}º: @${w.username}`).join("\n") : "") +
+  return `🏆 ${d.title}\n\n` + d.winners.map((w, i) => `${i + 1}º ganhador: ${handle(d, w.username)}`).join("\n") +
+    (d.alternates.length ? "\n\nSuplentes:\n" + d.alternates.map((w, i) => `${i + 1}º: ${handle(d, w.username)}`).join("\n") : "") +
     `\n\n${d.totalPeople} participantes válidos · ${new Date(d.date).toLocaleString("pt-BR")}\nHash da lista: ${d.listHash.slice(0, 16)}… · Semente: ${d.seed}\nSorteio feito com aleatoriedade criptográfica e comprovante verificável.`;
 }
 $("#btnCopy").onclick = async () => { await navigator.clipboard.writeText(resultText(lastDraw)); $("#btnCopy").textContent = "Copiado!"; setTimeout(() => $("#btnCopy").textContent = "Copiar texto do resultado", 1500); };
 $("#btnReceipt").onclick = () => download(`comprovante-sorteio-${lastDraw.date.slice(0, 10)}.json`, JSON.stringify(lastDraw, null, 2), "application/json");
 
 /* ---------------- Imagem para Stories ---------------- */
-function drawResultContent(x, d, th, pop = 1){
+function drawResultContent(x, d, th, pop = 1, t = 0){
   x.save(); x.textAlign = "center";
-  x.save(); x.translate(SW / 2, 370); x.scale(pop, pop); x.font = `150px ${EMOJI}`; x.fillText("🏆", 0, 0); x.restore();
-  x.font = F(th, 800, 64);
+  x.save(); x.translate(SW / 2, 300); x.scale(pop, pop); x.font = `120px ${EMOJI}`; x.fillText("🏆", 0, 0); x.restore();
+  x.font = F(th, 800, 60);
   const tl = wrapLines(x, d.title.toUpperCase(), SW - 240, 2);
-  tl.forEach((l, i) => txt(x, th, l, SW / 2, 500 + i * 76, F(th, 800, 64), th.text));
-  let y = 500 + tl.length * 76 + 70;
-  txt(x, th, d.winners.length > 1 ? "GANHADORES" : "GANHADOR(A)", SW / 2, y, F(th, 600, 40), th.muted); y += 105;
-  const big = d.winners.length <= 3 ? 80 : d.winners.length <= 6 ? 58 : 40;
-  d.winners.slice(0, 12).forEach((w, i) => { txt(x, th, (d.winners.length > 1 ? `${i + 1}º  ` : "") + "@" + w.username, SW / 2, y, F(th, 900, big), accentFill(x, th), SW - 220); y += big + 34; });
+  tl.forEach((l, i) => txt(x, th, l, SW / 2, 420 + i * 70, F(th, 800, 60), th.text));
+  let y = 420 + tl.length * 70 + 40;
+  txt(x, th, d.winners.length > 1 ? "GANHADORES" : "GANHADOR(A)", SW / 2, y, F(th, 700, 36), th.muted); y += 40;
+  const W = d.winners.slice(0, 8), n = W.length;
+  if (n === 1){
+    const w = W[0]; drawAvatar(x, th, w.username, SW / 2, y + 230, 200, t, pop);
+    shineText(x, th, handle(d, w.username), SW / 2, y + 560, F(th, 900, 92), SW - 200, ((t % 3000) - 600) / 1300);
+    const nm = d.profiles?.[w.username]?.name; if (nm) txt(x, th, nm, SW / 2, y + 620, F(th, 500, 40), th.muted, SW - 260);
+    y += nm ? 700 : 650;
+  } else {
+    const rowH = n <= 3 ? 190 : n <= 5 ? 150 : 118, r = rowH * .36;
+    W.forEach((w, i) => {
+      const top = y + i * (rowH + 14);
+      roundRect(x, 110, top, SW - 220, rowH, 30); x.fillStyle = th.panel || th.band; x.fill(); if (th.frame){ x.lineWidth = 3; x.strokeStyle = th.frame; x.stroke(); }
+      drawAvatar(x, th, w.username, 110 + 40 + r + 10, top + rowH / 2, r, t + i * 400, pop);
+      x.textAlign = "left";
+      const tx = 110 + 40 + 2 * r + 50;
+      txt(x, th, `${i + 1}º`, tx + 0, top + rowH / 2 - r * .35, F(th, 700, Math.round(rowH * .2)), th.panel && /rgba\(255/.test(th.panel) ? "#7a4f74" : th.muted);
+      x.textAlign = "left"; x.font = F(th, 900, Math.round(rowH * .3)); let nmT = handle(d, w.username);
+      while (x.measureText(nmT).width > SW - 110 - tx - 40 && nmT.length > 4) nmT = nmT.slice(0, -2) + "…";
+      x.fillStyle = accentFill(x, th); x.fillText(nmT, tx, top + rowH / 2 + rowH * .22);
+      x.textAlign = "center";
+    });
+    y += n * (rowH + 14) + 30;
+  }
   if (d.alternates.length){
-    y += 30; txt(x, th, "SUPLENTES", SW / 2, y, F(th, 600, 34), th.muted); y += 58;
-    d.alternates.slice(0, 6).forEach((w, i) => { txt(x, th, `${i + 1}º  @${w.username}`, SW / 2, y, F(th, 600, 38), th.text, SW - 240); y += 54; });
+    txt(x, th, "SUPLENTES", SW / 2, y + 20, F(th, 600, 32), th.muted); y += 70;
+    const A = d.alternates.slice(0, 4);
+    txt(x, th, A.map((w, i) => `${i + 1}º ${handle(d, w.username)}`).join("   ·   "), SW / 2, y, F(th, 600, 34), th.text, SW - 200);
   }
   txt(x, th, `${d.totalPeople.toLocaleString("pt-BR")} participantes válidos · ${new Date(d.date).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`, SW / 2, SH - 300, F(th, 400, 30), th.muted);
   txt(x, th, "hash " + d.listHash.slice(0, 24) + "…  semente " + String(d.seed).slice(0, 16), SW / 2, SH - 255, "400 24px Consolas,monospace", th.muted);
   txt(x, th, "Parabéns! 🎉", SW / 2, SH - 195, F(th, 700, 36), th.text);
   x.restore();
 }
-$("#btnCert").onclick = () => {
+$("#btnCert").onclick = async () => {
   const d = lastDraw, th = THEMES[$("#cardTheme").value] || THEMES.classico;
   const c = document.createElement("canvas"); c.width = SW; c.height = SH; const x = c.getContext("2d");
-  paintBg(x, th); drawResultContent(x, d, th); brand(x, th);
+  await prepAvatars(d); paintBg(x, th); drawResultContent(x, d, th, 1, 600); brand(x, th);
   c.toBlob(b => download(`resultado-sorteio-${d.date.slice(0, 10)}.png`, b), "image/png");
 };
 function roundRect(x, a, b, w, h, r){ x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }

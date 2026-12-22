@@ -1,0 +1,9 @@
+{
+  "name": "sorteio-livre",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sorteios de Instagram grátis e auditáveis, com login do Instagram",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

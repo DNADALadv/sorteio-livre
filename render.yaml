@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: sorteio-livre
+    runtime: node
+    plan: free
+    buildCommand: "echo sem dependencias"
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: IG_APP_ID
+        sync: false
+      - key: IG_APP_SECRET
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true

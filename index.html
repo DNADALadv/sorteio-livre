@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorteio Livre — sorteios de Instagram grátis e auditáveis</title>
+<style>
+:root{
+  --bg:#0d0b14; --panel:#17131f; --panel2:#201a2b; --line:#2e2640; --text:#f3eefb; --muted:#a99cbf;
+  --a1:#ff6a3d; --a2:#ff2e7e; --a3:#8a3cff; --ok:#3ddc97; --warn:#ffc548; --bad:#ff5d6c;
+  --grad:linear-gradient(120deg,var(--a1),var(--a2) 50%,var(--a3));
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:radial-gradient(1200px 600px at 10% -10%,#2a1440 0,transparent 60%),radial-gradient(900px 500px at 110% 10%,#3a1424 0,transparent 55%),var(--bg);min-height:100vh}
+a{color:#ff8fb6}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 18px 80px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.logo{width:46px;height:46px;border-radius:14px;background:var(--grad);display:grid;place-items:center;font-size:24px;box-shadow:0 8px 30px #ff2e7e55}
+h1{margin:0;font-size:26px;letter-spacing:-.5px}
+.sub{color:var(--muted);margin:0 0 22px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.badge{font-size:12.5px;padding:5px 10px;border:1px solid var(--line);border-radius:99px;color:var(--muted);background:#ffffff06}
+.badge b{color:var(--text)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px}
+.card h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:10px}
+.step{width:28px;height:28px;border-radius:50%;background:var(--grad);display:inline-grid;place-items:center;font-size:14px;font-weight:700}
+.hint{color:var(--muted);font-size:13.5px;margin:2px 0 14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:9px 14px;border-radius:12px;cursor:pointer;font-weight:600;font-size:14px}
+.tab.on{color:#fff;border-color:transparent;background:var(--grad)}
+.pane{display:none}.pane.on{display:block}
+textarea,input[type=text],input[type=number],input[type=password],select{width:100%;background:#0f0c16;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 12px;font:inherit;outline:none}
+textarea{min-height:190px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+textarea:focus,input:focus,select:focus{border-color:#ff2e7e}
+label{font-size:13.5px;color:var(--muted);display:block;margin:0 0 5px}
+.row{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:12px}
+.chk{display:flex;align-items:flex-start;gap:9px;color:var(--text);font-size:14px;cursor:pointer;margin:0}
+.chk input{margin-top:3px;accent-color:#ff2e7e;width:16px;height:16px}
+.btn{border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btn:hover{filter:brightness(1.15)}
+.btn.main{background:var(--grad);border:0;color:#fff;box-shadow:0 8px 26px #ff2e7e44}
+.btn.big{font-size:19px;padding:16px 30px;border-radius:16px}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat .n{font-size:24px;font-weight:800}
+.stat .l{font-size:12.5px;color:var(--muted)}
+.list{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--panel2);color:var(--muted);font-weight:600}
+td.u{white-space:nowrap;font-weight:600}
+.tag{font-size:11.5px;padding:2px 7px;border-radius:99px;background:#ff5d6c22;color:var(--bad);white-space:nowrap}
+.tag.ok{background:#3ddc9722;color:var(--ok)}
+.msg{padding:10px 12px;border-radius:12px;font-size:14px;margin:10px 0;display:none}
+.msg.show{display:block}
+.msg.ok{background:#3ddc9718;border:1px solid #3ddc9755}
+.msg.err{background:#ff5d6c18;border:1px solid #ff5d6c55}
+.msg.info{background:#8a3cff18;border:1px solid #8a3cff55}
+.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+.media{border:2px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;background:var(--panel2);font-size:12px}
+.media.on{border-color:#ff2e7e}
+.media img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#000}
+.media div{padding:6px 8px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px}
+summary{cursor:pointer;font-weight:600}
+details ol,details ul{color:var(--muted);font-size:13.5px;padding-left:20px}
+/* palco */
+#stage{position:fixed;inset:0;background:#07050bee;backdrop-filter:blur(6px);z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;padding:20px;text-align:center}
+#stage.on{display:flex}
+#stage .lbl{color:var(--muted);font-size:18px;margin-bottom:10px;letter-spacing:1px;text-transform:uppercase}
+#roll{font-size:clamp(34px,7vw,76px);font-weight:900;min-height:1.3em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;word-break:break-all}
+#roll.final{animation:pop .6s ease}
+#rollText{color:var(--muted);max-width:700px;margin-top:10px;min-height:1.5em;font-size:17px}
+#count{font-size:150px;font-weight:900;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+.winner{display:flex;gap:14px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.winner .pos{width:40px;height:40px;border-radius:12px;background:var(--grad);display:grid;place-items:center;font-weight:800;flex:none}
+.winner.alt .pos{background:#3a3150}
+.winner .who{font-weight:800;font-size:17px}
+.winner .txt{color:var(--muted);font-size:13.5px;word-break:break-word}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;word-break:break-all;color:var(--muted)}
+.hist-item{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:9px 0;font-size:14px;align-items:center}
+.hist-item:last-child{border:0}
+footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:30px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+  <header><div class="logo">🎁</div><div><h1>Sorteio Livre</h1></div></header>
+  <p class="sub">Sorteios de comentários (feed/reels) e de participantes de stories. Grátis, sem limite, sem cadastro. Tudo roda no seu navegador.</p>
+  <div class="badges">
+    <span class="badge">🔐 Aleatoriedade <b>criptográfica</b></span>
+    <span class="badge">🧾 Comprovante <b>verificável</b> por qualquer pessoa</span>
+    <span class="badge">♾️ Sorteios <b>ilimitados</b></span>
+    <span class="badge">🙈 Nada fica <b>guardado</b> em servidor</span>
+  </div>
+
+  <!-- PASSO 1 -->
+  <section class="card">
+    <h2><span class="step">1</span> Participantes</h2>
+    <p class="hint">Escolha como trazer os participantes.</p>
+    <div class="tabs" id="srcTabs">
+      <button class="tab on" data-p="pApi">🔗 Link do post (automático)</button>
+      <button class="tab" data-p="pPaste">💬 Colar comentários</button>
+      <button class="tab" data-p="pList">📱 Stories / Lista manual</button>
+      <button class="tab" data-p="pFile">📄 Arquivo (CSV/TXT/JSON)</button>
+    </div>
+
+    <div class="pane" id="pPaste">
+      <label>Cole aqui os comentários copiados do Instagram (pelo computador: abra o post, carregue todos os comentários, selecione tudo e copie)</label>
+      <textarea id="pasteBox" placeholder="maria.souza
+2 sem
+Quero muito! @joao @ana
+Responder
+
+joao_pedro
+1 sem
+Participando @carla @bia
+Responder
+
+— ou no formato simples, um por linha —
+@maria.souza Quero muito! @joao @ana"></textarea>
+      <details><summary>Como copiar todos os comentários de um post</summary>
+        <ol>
+          <li>No computador, abra o post em <b>instagram.com</b> (clique na foto para abrir a janela do post).</li>
+          <li>Clique no <b>(+)</b> / role até o fim dos comentários até carregar todos.</li>
+          <li>Clique dentro da lista de comentários, aperte <b>Ctrl+A</b> e depois <b>Ctrl+C</b> (ou selecione com o mouse do primeiro ao último).</li>
+          <li>Cole aqui. O leitor reconhece usuário, data e texto automaticamente e ignora "Responder", "curtidas" etc.</li>
+          <li>Para posts com milhares de comentários, a aba <b>API do Instagram</b> é mais prática (puxa tudo sozinha).</li>
+        </ol>
+      </details>
+      <div class="btns" style="margin-top:12px"><button class="btn main" id="btnParsePaste">Ler comentários</button><button class="btn" id="btnAppendPaste">Adicionar aos já carregados</button></div>
+    </div>
+
+    <div class="pane" id="pList">
+      <label>Um participante por linha (@usuario, usuario ou link do perfil). Ideal para stories: quem respondeu, reagiu ou repostou.</label>
+      <textarea id="listBox" placeholder="@maria.souza
+joao_pedro
+https://instagram.com/carla.lima"></textarea>
+      <details><summary>Como fazer sorteio nos Stories</summary>
+        <ul>
+          <li>O Instagram não deixa ferramenta nenhuma ler respostas de stories (elas chegam como DM) — nem os sites pagos.</li>
+          <li>Faça assim: peça para responderem o story com uma palavra (ex.: "EU QUERO") ou repostarem marcando você.</li>
+          <li>Abra suas DMs / notificações / "Visualizações do story" e copie os @ de quem participou para esta lista.</li>
+          <li>Se a pessoa aparecer mais de uma vez, o sistema conta 1 chance só (ou várias, se você mudar a regra no passo 2).</li>
+        </ul>
+      </details>
+      <div class="btns" style="margin-top:12px"><button class="btn main" id="btnParseList">Carregar lista</button><button class="btn" id="btnAppendList">Adicionar aos já carregados</button></div>
+    </div>
+
+    <div class="pane" id="pFile">
+      <label>CSV/TXT com colunas <b>usuario</b> e <b>comentario</b> (cabeçalho opcional), ou JSON <span class="mono">[{"username":"...","text":"..."}]</span>. Serve para exportações de outras ferramentas e planilhas.</label>
+      <input type="file" id="fileIn" accept=".csv,.txt,.json,.tsv">
+      <div class="btns" style="margin-top:12px"><label class="chk"><input type="checkbox" id="fileAppend"> Adicionar aos já carregados</label></div>
+    </div>
+
+    <div class="pane on" id="pApi">
+      <p class="hint" style="margin-top:0">Conecte sua conta uma vez, cole o link do post/reels e o site acha a publicação e puxa <b>todos</b> os comentários e respostas sozinho, pela API oficial e gratuita da Meta. Funciona com posts da conta conectada (Profissional: Criador ou Empresa). Seu acesso fica criptografado só no seu navegador.</p>
+      <div id="loginArea" class="hide" style="margin-bottom:14px">
+        <div class="btns">
+          <a class="btn main big" id="btnLogin" href="/auth/login" style="text-decoration:none">📸 Entrar com Instagram</a>
+          <a class="btn hide" id="btnLogout" href="/auth/logout" style="text-decoration:none">Sair</a>
+        </div>
+      </div>
+      <div id="profileBox" class="hide" style="display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:12px"></div>
+      <div class="row">
+        <div style="grid-column:1/-1"><label>🔗 Link do post ou reels</label><input type="text" id="apiLink" placeholder="https://www.instagram.com/p/C1a2B3c4D5e/  ou  https://www.instagram.com/reel/..."></div>
+      </div>
+      <div class="btns" style="margin-bottom:16px"><button class="btn main big" id="btnByLink">Buscar comentários do link</button><span id="linkProgress" class="hint" style="margin:0"></span></div>
+      <details id="manualTok" open><summary>Token manual / escolher publicação</summary>
+      <div class="row" style="margin-top:12px">
+        <div><label>Tipo de token</label>
+          <select id="apiBase">
+            <option value="ig">Instagram Login (token começa com IG…) — graph.instagram.com</option>
+            <option value="fb">Facebook Login (token começa com EAA…) — graph.facebook.com</option>
+          </select></div>
+        <div><label>Token de acesso</label><input type="password" id="apiToken" placeholder="Cole seu access token"></div>
+      </div>
+      <div class="btns"><button class="btn" id="btnConnect">Conectar conta</button><button class="btn" id="btnMedia">Ver minhas publicações</button>
+        <label class="chk"><input type="checkbox" id="apiRemember"> Lembrar token neste navegador</label></div>
+      <div id="mediaGrid" class="media-grid"></div>
+      <div class="row" style="margin-top:14px">
+        <div><label>…ou cole o ID da mídia diretamente</label><input type="text" id="apiMediaId" placeholder="ex.: 17912345678901234"></div>
+        <div style="display:flex;align-items:flex-end"><label class="chk"><input type="checkbox" id="apiReplies" checked> Incluir respostas de comentários</label></div>
+      </div>
+      <div class="btns"><button class="btn main" id="btnFetchComments">Importar comentários</button><span id="apiProgress" class="hint" style="margin:0"></span></div>
+      <details><summary>Como gerar o token grátis (uma vez só, ~5 min)</summary>
+        <ol>
+          <li>Sua conta do Instagram precisa ser <b>Profissional</b> (Configurações → Tipo de conta → Criador ou Empresa).</li>
+          <li>Entre em <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com/apps</a> → <b>Criar app</b> → caso de uso "Gerenciar mensagens e conteúdo no Instagram".</li>
+          <li>Em <b>API do Instagram com login do Instagram</b> → "Gerar tokens de acesso" → adicione sua conta e clique <b>Gerar token</b> (permissões <span class="mono">instagram_business_basic</span> e <span class="mono">instagram_business_manage_comments</span>).</li>
+          <li>Copie o token (começa com <b>IG</b>), cole acima com o tipo "Instagram Login" e clique em <b>Carregar minhas publicações</b>.</li>
+          <li>Alternativa: conta vinculada a uma Página do Facebook + <a href="https://developers.facebook.com/tools/explorer" target="_blank" rel="noopener">Graph API Explorer</a> com as permissões <span class="mono">instagram_basic</span>, <span class="mono">instagram_manage_comments</span>, <span class="mono">pages_show_list</span> (token EAA…).</li>
+        </ol>
+      </details>
+      </details>
+    </div>
+    <div class="msg" id="srcMsg"></div>
+  </section>
+
+  <!-- PASSO 2 -->
+  <section class="card">
+    <h2><span class="step">2</span> Regras do sorteio</h2>
+    <p class="hint">As regras são aplicadas na hora; a lista final de quem concorre aparece embaixo.</p>
+    <div class="row">
+      <div><label>Título do sorteio</label><input type="text" id="title" placeholder="ex.: Sorteio de Natal — Kit Gamer"></div>
+      <div><label>Link do post (opcional, vai no certificado)</label><input type="text" id="postUrl" placeholder="https://www.instagram.com/p/..."></div>
+    </div>
+    <div class="row">
+      <div><label>Ganhadores</label><input type="number" id="nWin" value="1" min="1" max="500"></div>
+      <div><label>Suplentes (reservas)</label><input type="number" id="nAlt" value="2" min="0" max="500"></div>
+      <div><label>Marcações (@) mínimas por comentário</label><input type="number" id="minMent" value="0" min="0" max="50"></div>
+      <div><label>Chances por pessoa</label>
+        <select id="chanceMode">
+          <option value="user">1 chance por pessoa</option>
+          <option value="comment">1 chance por comentário válido</option>
+        </select></div>
+    </div>
+    <div class="row">
+      <div><label>Palavra/hashtag obrigatória (separe por vírgula)</label><input type="text" id="keywords" placeholder="ex.: #eu quero, natal"></div>
+      <div><label>Exigir</label><select id="kwMode"><option value="any">qualquer uma das palavras</option><option value="all">todas as palavras</option></select></div>
+      <div><label>Máx. de chances por pessoa (modo por comentário)</label><input type="number" id="maxPer" value="0" min="0" placeholder="0 = sem limite"></div>
+    </div>
+    <div class="row">
+      <div><label>Excluir usuários (seu @, equipe, fakes…) — um por linha ou vírgula</label><textarea id="excl" style="min-height:80px" placeholder="@minhaloja"></textarea></div>
+      <div style="display:flex;flex-direction:column;gap:10px;justify-content:center">
+        <label class="chk"><input type="checkbox" id="uniqMent" checked> Marcações precisam ser de pessoas diferentes (não vale @ repetido)</label>
+        <label class="chk"><input type="checkbox" id="noSelfMent" checked> Não contar quando a pessoa marca a si mesma</label>
+        <label class="chk"><input type="checkbox" id="dupText" checked> Ignorar comentários idênticos repetidos da mesma pessoa</label>
+        <label class="chk"><input type="checkbox" id="sumMent"> Somar marcações de todos os comentários da pessoa (modo 1 chance)</label>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n" id="sRaw">0</div><div class="l">comentários/linhas lidos</div></div>
+      <div class="stat"><div class="n" id="sUsers">0</div><div class="l">pessoas diferentes</div></div>
+      <div class="stat"><div class="n" id="sValid" style="color:var(--ok)">0</div><div class="l">pessoas que concorrem</div></div>
+      <div class="stat"><div class="n" id="sTickets">0</div><div class="l">chances no total</div></div>
+    </div>
+    <div class="btns" style="margin-bottom:10px">
+      <input type="text" id="search" placeholder="🔎 Buscar participante..." style="max-width:280px">
+      <label class="chk"><input type="checkbox" id="showRejected"> Mostrar desclassificados</label>
+      <button class="btn" id="btnExportList">Baixar lista final</button>
+      <button class="btn" id="btnClear">Limpar participantes</button>
+    </div>
+    <div class="list"><table><thead><tr><th>#</th><th>Usuário</th><th>Comentário</th><th>Situação</th></tr></thead><tbody id="tbody"></tbody></table></div>
+  </section>
+
+  <!-- PASSO 3 -->
+  <section class="card">
+    <h2><span class="step">3</span> Sortear</h2>
+    <div class="row">
+      <div><label>Semente pública (opcional — deixe vazio para gerar uma aleatória)</label><input type="text" id="seedIn" placeholder="ex.: número da Mega-Sena do dia, ou deixe vazio"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;justify-content:flex-end">
+        <label class="chk"><input type="checkbox" id="anim" checked> Animação + contagem regressiva (bom para live/gravar tela)</label>
+      </div>
+    </div>
+    <div class="btns"><button class="btn main big" id="btnDraw">🎲 SORTEAR AGORA</button><span class="hint" id="drawHint" style="margin:0"></span></div>
+    <div id="result" class="hide" style="margin-top:20px">
+      <h3 style="margin:0 0 12px" id="resTitle">Resultado</h3>
+      <div id="winners"></div>
+      <div class="msg info show" style="margin-top:14px">
+        <b>Prova do sorteio</b> — publique isto para seus seguidores conferirem:
+        <div class="mono" id="proof"></div>
+      </div>
+      <div class="btns">
+        <button class="btn main" id="btnCert">🖼️ Baixar imagem p/ Stories</button>
+        <button class="btn" id="btnCopy">📋 Copiar texto do resultado</button>
+        <button class="btn" id="btnReceipt">🧾 Baixar comprovante (.json)</button>
+        <button class="btn" id="btnAgain">🔁 Sortear de novo</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Verificação + Histórico -->
+  <section class="card">
+    <h2>🧾 Conferir um sorteio</h2>
+    <p class="hint">Qualquer pessoa pode abrir um comprovante (.json) aqui e o sistema refaz o sorteio do zero: mesma lista + mesma semente = mesmos ganhadores. Se alguém mexeu na lista ou no resultado, aparece na hora.</p>
+    <input type="file" id="verifyIn" accept=".json">
+    <div class="msg" id="verifyMsg"></div>
+  </section>
+
+  <section class="card">
+    <h2>🕘 Histórico neste navegador</h2>
+    <div id="hist"><p class="hint">Nenhum sorteio ainda.</p></div>
+    <div class="btns" style="margin-top:10px"><button class="btn" id="btnClearHist">Apagar histórico</button></div>
+  </section>
+
+  <footer>Sorteio Livre · ferramenta independente, sem vínculo com Instagram/Meta · roda 100% offline (exceto a aba API).</footer>
+</div>
+
+<div id="stage">
+  <div id="count" class="hide"></div>
+  <div class="lbl" id="stageLbl">Sorteando…</div>
+  <div id="roll"></div>
+  <div id="rollText"></div>
+  <div class="btns" style="margin-top:28px"><button class="btn" id="btnSkip">Pular animação</button></div>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const enc = new TextEncoder();
+
+let rawEntries = [];      // {username, text}
+let evaluated = [];       // {username, text, ok, reason}
+let pool = [];            // tickets: {username, text} canonical sorted
+let lastDraw = null;
+
+/* ---------------- Abas ---------------- */
+$$("#srcTabs .tab").forEach(t => t.onclick = () => {
+  $$("#srcTabs .tab").forEach(x => x.classList.toggle("on", x === t));
+  $$(".pane").forEach(p => p.classList.toggle("on", p.id === t.dataset.p));
+});
+
+function showMsg(el, type, html){ el.className = "msg show " + type; el.innerHTML = html; }
+
+/* ---------------- Leitura de comentários ---------------- */
+const USER_RE = /^@?([A-Za-z0-9._]{1,30})$/;
+const TIME_RE = /^(\d+\s*(s|seg|segundos?|min|minutos?|h|hr|horas?|d|dias?|sem|semanas?|w|wk|wks|weeks?|m|mo|meses|mês|a|anos?|y|yr|years?)\.?|há\s+.+|\d+\s+(seconds?|minutes?|hours?|days?)\s+ago|\d{1,2}\s+de\s+\S+(\s+de\s+\d{4})?|[a-z]{3,9}\s+\d{1,2}(,\s*\d{4})?|ontem|yesterday|agora|now)$/i;
+const NOISE_RE = /^(responder|reply|curtir|like|ver tradução|see translation|ver tradu[cç][aã]o|ver (todas as )?\d*\s*respostas.*|view (all )?\d*\s*repl(y|ies).*|ocultar respostas|hide replies|[\d.,]+\s*(mil\s*)?curtidas?|[\d.,]+k?\s*likes?|verificado|verified|autor|author|criador|creator|fixado|pinned|editado|edited|[·•]|seguir|follow|seguindo|following|mais|more|traduzir|—|-|\d+)$/i;
+const USERNAME_OK = u => /^[a-z0-9._]{1,30}$/.test(u) && !/^\d+$/.test(u) && !/^\.|\.\.|\.$/.test(u);
+const normUser = u => String(u || "").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/[/?#].*$/, "").replace(/^@/, "").toLowerCase();
+
+function isTimeLine(l){ return TIME_RE.test(l.trim()); }
+function isNoise(l){ return NOISE_RE.test(l.trim()); }
+
+function parseInstagramCopy(text){
+  const lines = text.split(/\r?\n/).map(l => l.replace(/\u200e|\u200f|\u00a0/g, " ").trim()).filter(Boolean);
+  const out = [];
+  // Formato A: usuário / (verificado) / tempo / texto... / Responder
+  const isHeaderAt = i => {
+    const m = USER_RE.exec(lines[i] || "");
+    if (!m) return 0;
+    for (let k = 1; k <= 3 && i + k < lines.length; k++){
+      const l = lines[i + k];
+      if (isTimeLine(l)) return k;               // retorna distância até a linha de tempo
+      if (!/^(verificado|verified|[·•]|autor|author|criador|creator)$/i.test(l) && !/^[·•]?\s*(seguir|follow)$/i.test(l)) return 0;
+    }
+    return 0;
+  };
+  for (let i = 0; i < lines.length; i++){
+    const d = isHeaderAt(i);
+    if (!d) continue;
+    const user = normUser(lines[i]);
+    let j = i + d + 1; const body = [];
+    while (j < lines.length && !isHeaderAt(j)){
+      if (!isNoise(lines[j]) && !isTimeLine(lines[j])) body.push(lines[j]);
+      else if (/^(responder|reply)$/i.test(lines[j])) { j++; break; }
+      j++;
+    }
+    if (USERNAME_OK(user)) out.push({ username: user, text: body.join(" ") });
+    i = j - 1;
+  }
+  if (out.length >= 1) return out;
+
+  // Formato B: "usuario texto do comentário" seguido de linha "1 sem 2 curtidas Responder"
+  for (let i = 0; i < lines.length; i++){
+    const m = /^@?([A-Za-z0-9._]{1,30})\s+(.+)$/.exec(lines[i]);
+    const next = lines[i + 1] || "";
+    if (m && /^(\d+\s*\S{1,8})(\s|$)/.test(next) && /(responder|reply|curtir|like)/i.test(next)){
+      const u = normUser(m[1]); if (USERNAME_OK(u)) out.push({ username: u, text: m[2] }); i++;
+    }
+  }
+  if (out.length >= 1) return out;
+
+  // Formato C: uma linha por comentário — "@user texto", "user: texto", "user;texto"
+  return parseSimpleLines(text, true);
+}
+
+function parseSimpleLines(text, withText){
+  const out = [];
+  for (let raw of text.split(/\r?\n/)){
+    let l = raw.replace(/\u200e|\u200f|\u00a0/g, " ").trim();
+    if (!l || isNoise(l) || isTimeLine(l)) continue;
+    let m = /^(?:https?:\/\/(?:www\.)?instagram\.com\/)?@?([A-Za-z0-9._]{1,30})\/?\s*(?:[:;,\t|–-]\s*|\s+)?(.*)$/.exec(l);
+    if (!m) continue;
+    const u = normUser(m[1]);
+    if (!USERNAME_OK(u)) continue;
+    out.push({ username: u, text: withText ? (m[2] || "").trim() : "" });
+  }
+  return out;
+}
+
+function parseCSVLine(line, sep){
+  const res = []; let cur = "", q = false;
+  for (let i = 0; i < line.length; i++){
+    const c = line[i];
+    if (q){ if (c === '"' && line[i+1] === '"'){ cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+    else if (c === '"') q = true; else if (c === sep){ res.push(cur); cur = ""; } else cur += c;
+  }
+  res.push(cur); return res;
+}
+function parseFileText(name, text){
+  text = text.replace(/^\uFEFF/, "");
+  if (/\.json$/i.test(name) || /^\s*[\[{]/.test(text)){
+    let data = JSON.parse(text);
+    if (!Array.isArray(data)) data = data.participants || data.data || data.comments || [];
+    return data.map(o => typeof o === "string" ? { username: normUser(o), text: "" }
+      : { username: normUser(o.username || o.user || o.usuario || o.owner?.username || o.from?.username || ""), text: String(o.text || o.comment || o.comentario || o.message || "") })
+      .filter(e => USERNAME_OK(e.username));
+  }
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (!lines.length) return [];
+  const first = lines[0];
+  const sep = [";", "\t", ","].map(s => [s, (first.match(new RegExp(s === "\t" ? "\t" : "\\" + s, "g")) || []).length]).sort((a,b)=>b[1]-a[1])[0];
+  if (!sep[1]) return parseSimpleLines(text, true);
+  const head = parseCSVLine(first, sep[0]).map(h => h.trim().toLowerCase());
+  let ui = head.findIndex(h => /user|usu[aá]rio|perfil|nome de usu|login|@/.test(h));
+  let ti = head.findIndex(h => /coment|comment|text|texto|mensagem|message/.test(h));
+  let start = 1;
+  if (ui < 0){ ui = 0; ti = 1; start = 0; }
+  const out = [];
+  for (let i = start; i < lines.length; i++){
+    const cols = parseCSVLine(lines[i], sep[0]);
+    const u = normUser(cols[ui]);
+    if (USERNAME_OK(u)) out.push({ username: u, text: ti >= 0 ? (cols[ti] || "").trim() : "" });
+  }
+  return out;
+}
+
+function loadEntries(entries, append, origin){
+  if (!entries.length){ showMsg($("#srcMsg"), "err", "Não encontrei nenhum participante nesse conteúdo. Confira o formato (veja as dicas acima)."); return; }
+  rawEntries = append ? rawEntries.concat(entries) : entries;
+  showMsg($("#srcMsg"), "ok", `✅ ${entries.length} entrada(s) lidas de <b>${esc(origin)}</b>${append ? " e adicionadas" : ""}. Total carregado: <b>${rawEntries.length}</b>. Confira as regras no passo 2.`);
+  recompute();
+}
+
+$("#btnParsePaste").onclick = () => loadEntries(parseInstagramCopy($("#pasteBox").value), false, "comentários colados");
+$("#btnAppendPaste").onclick = () => loadEntries(parseInstagramCopy($("#pasteBox").value), true, "comentários colados");
+$("#btnParseList").onclick = () => loadEntries(parseSimpleLines($("#listBox").value, false), false, "lista manual");
+$("#btnAppendList").onclick = () => loadEntries(parseSimpleLines($("#listBox").value, false), true, "lista manual");
+$("#fileIn").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { loadEntries(parseFileText(f.name, await f.text()), $("#fileAppend").checked, f.name); }
+  catch (err){ showMsg($("#srcMsg"), "err", "Erro ao ler o arquivo: " + esc(err.message)); }
+  e.target.value = "";
+};
+$("#btnClear").onclick = () => { rawEntries = []; recompute(); showMsg($("#srcMsg"), "info", "Participantes limpos."); };
+
+/* ---------------- API do Instagram ---------------- */
+// serverLogged = logado pelo botão "Entrar com Instagram" (token fica no servidor, num cookie criptografado)
+let serverLogged = false;
+const apiRoot = () => serverLogged ? "/api/ig" : $("#apiBase").value === "fb" ? "https://graph.facebook.com/v21.0" : "https://graph.instagram.com/v21.0";
+const tok = () => serverLogged ? "server-session" : $("#apiToken").value.trim();
+(function restoreToken(){
+  const t = localStorage.getItem("sl_token"); if (t){ $("#apiToken").value = t; $("#apiRemember").checked = true; }
+  const b = localStorage.getItem("sl_base"); if (b) $("#apiBase").value = b;
+})();
+$("#apiToken").addEventListener("input", () => { if (/^IG/.test(tok())) $("#apiBase").value = "ig"; else if (/^EAA/.test(tok())) $("#apiBase").value = "fb"; });
+function saveToken(){
+  if (serverLogged) return;
+  if ($("#apiRemember").checked){ localStorage.setItem("sl_token", tok()); localStorage.setItem("sl_base", $("#apiBase").value); }
+  else { localStorage.removeItem("sl_token"); localStorage.removeItem("sl_base"); }
+}
+$("#apiRemember").onchange = saveToken;
+
+async function gget(url){
+  const r = await fetch(url);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error?.message || ("HTTP " + r.status));
+  return j;
+}
+function withToken(url){ if (serverLogged) return url; return url +(url.includes("?") ? "&" : "?") + "access_token=" + encodeURIComponent(tok()); }
+
+/* --- Perfil conectado --- */
+let igUser = null, igUserTok = "";
+async function getIgUser(){
+  if (igUser && igUserTok === tok() + $("#apiBase").value) return igUser;
+  const PF = "username,name,profile_picture_url,followers_count,media_count";
+  let u;
+  if (!serverLogged && $("#apiBase").value === "fb"){
+    const acc = await gget(withToken(apiRoot() + `/me/accounts?fields=name,instagram_business_account{id,${PF}}&limit=100`));
+    const pages = (acc.data || []).filter(p => p.instagram_business_account);
+    if (!pages.length) throw new Error("Nenhuma Página com Instagram profissional vinculado foi encontrada nesse token.");
+    u = pages[0].instagram_business_account;
+  } else {
+    const me = await gget(withToken(apiRoot() + `/me?fields=user_id,${PF}`));
+    u = { ...me, id: me.user_id || me.id };
+  }
+  igUser = u; igUserTok = tok() + $("#apiBase").value;
+  renderProfile(u);
+  return u;
+}
+function renderProfile(u){
+  const b = $("#profileBox"); b.classList.remove("hide");
+  b.innerHTML = `${u.profile_picture_url ? `<img src="${esc(u.profile_picture_url)}" style="width:46px;height:46px;border-radius:50%;object-fit:cover" alt="">` : `<div class="logo" style="width:46px;height:46px">👤</div>`}
+    <div><div style="font-weight:800">✅ Conectado: @${esc(u.username)}</div><div class="hint" style="margin:0">${esc(u.name || "")}${u.followers_count != null ? `${u.name ? " · " : ""}${Number(u.followers_count).toLocaleString("pt-BR")} seguidores` : ""}${u.media_count != null ? ` · ${u.media_count} publicações` : ""}</div></div>`;
+}
+$("#btnConnect").onclick = async () => {
+  if (!tok()) return showMsg($("#srcMsg"), "err", "Cole o token de acesso (veja \"Como gerar o token\" logo abaixo).");
+  saveToken();
+  try { const u = await getIgUser(); showMsg($("#srcMsg"), "ok", `✅ Conta <b>@${esc(u.username)}</b> reconhecida. Agora cole o link do post e clique em <b>Buscar comentários do link</b>.`); }
+  catch (err){ showMsg($("#srcMsg"), "err", "Não consegui conectar: " + esc(err.message)); }
+};
+
+/* --- Link → publicação --- */
+function shortcodeFromLink(link){
+  const m = /instagram\.com\/(?:[A-Za-z0-9._]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i.exec(link) || /^([A-Za-z0-9_-]{8,})$/.exec(link.trim());
+  return m ? m[1] : null;
+}
+async function findMediaByShortcode(code, onProgress){
+  const u = await getIgUser();
+  let url = withToken(apiRoot() + `/${u.id}/media?fields=id,caption,media_type,permalink,timestamp,comments_count,shortcode&limit=100`);
+  let seen = 0;
+  for (let p = 0; p < 100 && url; p++){
+    const j = await gget(url);
+    for (const m of j.data || []){
+      seen++;
+      if (m.shortcode === code || (m.permalink && m.permalink.includes("/" + code))) return m;
+    }
+    onProgress && onProgress(seen);
+    url = j.paging?.next;
+  }
+  return null;
+}
+$("#btnByLink").onclick = async () => {
+  const link = $("#apiLink").value.trim();
+  const code = shortcodeFromLink(link);
+  if (!code) return showMsg($("#srcMsg"), "err", "Link inválido. Use o link do post, ex.: https://www.instagram.com/p/XXXXXXXX/");
+  if (!tok()) return showMsg($("#srcMsg"), "err", "Primeiro conecte sua conta: cole o token de acesso logo abaixo (passo a passo em \"Como gerar o token\"). Isso é feito uma vez só.");
+  saveToken();
+  const btn = $("#btnByLink"), prog = $("#linkProgress"); btn.disabled = true;
+  try {
+    prog.textContent = "Reconhecendo a conta…";
+    const u = await getIgUser();
+    prog.textContent = "Procurando o post no perfil @" + u.username + "…";
+    const m = await findMediaByShortcode(code, n => prog.textContent = `Procurando o post… (${n} publicações verificadas)`);
+    if (!m) throw new Error(`Esse post não foi encontrado no perfil @${u.username}. O Instagram só libera comentários de posts da conta conectada: conecte a conta dona do post.`);
+    $("#apiMediaId").value = m.id;
+    if (!$("#postUrl").value) $("#postUrl").value = m.permalink || link;
+    if (!$("#title").value && m.caption) $("#title").value = m.caption.split("\n")[0].slice(0, 60);
+    prog.textContent = `Post encontrado (${m.comments_count ?? "?"} comentários). Baixando…`;
+    await importComments(m.id, prog);
+  } catch (err){ showMsg($("#srcMsg"), "err", esc(err.message)); }
+  prog.textContent = ""; btn.disabled = false;
+};
+
+$("#btnMedia").onclick = async () => {
+  if (!tok()) return showMsg($("#srcMsg"), "err", "Cole o token primeiro.");
+  saveToken();
+  const grid = $("#mediaGrid"); grid.innerHTML = "<p class='hint'>Carregando…</p>";
+  try {
+    const igId = (await getIgUser()).id;
+    let url = withToken(apiRoot() + `/${igId}/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,comments_count&limit=50`);
+    const media = [];
+    for (let p = 0; p < 4 && url; p++){ const j = await gget(url); media.push(...(j.data || [])); url = j.paging?.next; }
+    if (!media.length){ grid.innerHTML = "<p class='hint'>Nenhuma publicação encontrada.</p>"; return; }
+    grid.innerHTML = media.map(m => `<div class="media" data-id="${esc(m.id)}" data-link="${esc(m.permalink || "")}">
+      <img loading="lazy" src="${esc(m.thumbnail_url || m.media_url || "")}" alt="" onerror="this.style.visibility='hidden'">
+      <div>💬 ${m.comments_count ?? "?"} · ${esc((m.caption || "").slice(0, 40)) || esc(m.media_type)}</div></div>`).join("");
+    $$("#mediaGrid .media").forEach(el => el.onclick = () => {
+      $$("#mediaGrid .media").forEach(x => x.classList.toggle("on", x === el));
+      $("#apiMediaId").value = el.dataset.id;
+      if (el.dataset.link && !$("#postUrl").value) $("#postUrl").value = el.dataset.link;
+    });
+    showMsg($("#srcMsg"), "ok", `✅ ${media.length} publicações carregadas. Clique em uma e depois em <b>Importar comentários</b>.`);
+  } catch (err){ grid.innerHTML = ""; showMsg($("#srcMsg"), "err", "Erro da API: " + esc(err.message)); }
+};
+
+$("#btnFetchComments").onclick = async () => {
+  const id = $("#apiMediaId").value.trim();
+  if (!tok() || !id) return showMsg($("#srcMsg"), "err", "Informe o token e escolha uma publicação (ou cole o ID da mídia).");
+  saveToken();
+  const btn = $("#btnFetchComments"); btn.disabled = true;
+  await importComments(id, $("#apiProgress"));
+  btn.disabled = false;
+};
+async function importComments(id, prog){
+  const replies = $("#apiReplies").checked;
+  const out = [];
+  try {
+    const fields = "id,text,username,timestamp" + (replies ? ",replies.limit(50){id,text,username,timestamp}" : "");
+    let url = withToken(apiRoot() + `/${id}/comments?fields=${encodeURIComponent(fields)}&limit=50`);
+    while (url){
+      const j = await gget(url);
+      for (const c of j.data || []){
+        if (c.username) out.push({ username: normUser(c.username), text: c.text || "" });
+        if (replies && c.replies){
+          let r = c.replies, guard = 0;
+          for (const x of r.data || []) if (x.username) out.push({ username: normUser(x.username), text: x.text || "" });
+          while (r.paging?.next && guard++ < 50){ r = await gget(r.paging.next); for (const x of r.data || []) if (x.username) out.push({ username: normUser(x.username), text: x.text || "" }); }
+        }
+      }
+      prog.textContent = `${out.length} comentários baixados…`;
+      url = j.paging?.next;
+    }
+    prog.textContent = "";
+    const nUsers = new Set(out.map(e => e.username)).size;
+    loadEntries(out.filter(e => USERNAME_OK(e.username)), false, `Instagram (${out.length} comentários de ${nUsers} perfis)`);
+  } catch (err){ prog.textContent = ""; showMsg($("#srcMsg"), "err", "Erro da API: " + esc(err.message) + (out.length ? ` (já tinha baixado ${out.length})` : "")); }
+}
+// Detecta se o site está rodando no servidor com login do Instagram
+(async function initServerLogin(){
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("login_error")) showMsg($("#srcMsg"), "err", "Não deu para entrar com o Instagram: " + esc(qs.get("login_error")));
+  if (qs.has("login") || qs.has("login_error")) history.replaceState(null, "", location.pathname);
+  let info = null;
+  if (/^https?:$/.test(location.protocol)){
+    try { const r = await fetch("/auth/me", { credentials: "same-origin" }); if (r.ok) info = await r.json(); } catch {}
+  }
+  if (info && info.server){
+    $("#loginArea").classList.remove("hide");
+    $("#manualTok").open = false;
+    if (!info.configured) $("#btnLogin").outerHTML = `<span class="hint" style="margin:0">Login com Instagram ainda não configurado no servidor (faltam IG_APP_ID e IG_APP_SECRET).</span>`;
+    if (info.loggedIn){
+      serverLogged = true;
+      $("#btnLogin")?.classList.add("hide"); $("#btnLogout").classList.remove("hide");
+      igUser = info.user; igUserTok = tok() + $("#apiBase").value; renderProfile(info.user);
+      if (qs.has("login")) showMsg($("#srcMsg"), "ok", `✅ Bem-vindo(a), <b>@${esc(info.user.username)}</b>! Cole o link do post e clique em <b>Buscar comentários do link</b>.`);
+      return;
+    }
+    if (info.expired) showMsg($("#srcMsg"), "info", "Sua sessão do Instagram expirou. Clique em Entrar com Instagram de novo.");
+  }
+  // modo arquivo local / token manual
+  if (tok()) getIgUser().catch(() => {});
+})();
+
+/* ---------------- Regras ---------------- */
+function getRules(){
+  const list = s => s.split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
+  return {
+    nWin: Math.max(1, parseInt($("#nWin").value) || 1),
+    nAlt: Math.max(0, parseInt($("#nAlt").value) || 0),
+    minMent: Math.max(0, parseInt($("#minMent").value) || 0),
+    chanceMode: $("#chanceMode").value,
+    keywords: list($("#keywords").value).map(k => k.toLowerCase()),
+    kwMode: $("#kwMode").value,
+    maxPer: Math.max(0, parseInt($("#maxPer").value) || 0),
+    excl: list($("#excl").value).map(normUser),
+    uniqMent: $("#uniqMent").checked,
+    noSelfMent: $("#noSelfMent").checked,
+    dupText: $("#dupText").checked,
+    sumMent: $("#sumMent").checked,
+  };
+}
+function mentionsOf(e, R){
+  let m = [...(e.text || "").matchAll(/@([A-Za-z0-9._]{1,30})/g)].map(x => x[1].toLowerCase().replace(/\.$/, ""));
+  if (R.noSelfMent) m = m.filter(x => x !== e.username);
+  return m;
+}
+const countMent = (arr, R) => R.uniqMent ? new Set(arr).size : arr.length;
+
+function recompute(){
+  const R = getRules();
+  const excl = new Set(R.excl);
+  const seenText = new Set();
+  evaluated = rawEntries.map(e => {
+    const r = { ...e, ok: true, reason: "", ments: mentionsOf(e, R) };
+    const low = (e.text || "").toLowerCase();
+    const key = e.username + "\u0000" + low.trim();
+    if (excl.has(e.username)) { r.ok = false; r.reason = "excluído"; }
+    else if (R.dupText && e.text && seenText.has(key)) { r.ok = false; r.reason = "repetido"; }
+    else if (R.keywords.length && !(R.kwMode === "all" ? R.keywords.every(k => low.includes(k)) : R.keywords.some(k => low.includes(k)))) { r.ok = false; r.reason = "sem palavra-chave"; }
+    else if (R.minMent && !(R.chanceMode === "user" && R.sumMent) && countMent(r.ments, R) < R.minMent) { r.ok = false; r.reason = `marcou ${countMent(r.ments, R)}/${R.minMent}`; }
+    seenText.add(key);
+    return r;
+  });
+  // soma de marcações por pessoa
+  if (R.minMent && R.chanceMode === "user" && R.sumMent){
+    const byU = {};
+    evaluated.forEach(r => { if (r.ok) (byU[r.username] ||= []).push(...r.ments); });
+    evaluated.forEach(r => { if (r.ok && countMent(byU[r.username] || [], R) < R.minMent){ r.ok = false; r.reason = `marcou ${countMent(byU[r.username] || [], R)}/${R.minMent} no total`; } });
+  }
+  // monta as chances
+  const tickets = [];
+  if (R.chanceMode === "user"){
+    const seen = new Set();
+    for (const r of evaluated) if (r.ok && !seen.has(r.username)){ seen.add(r.username); tickets.push({ username: r.username, text: r.text || "" }); }
+  } else {
+    const per = {};
+    for (const r of evaluated) if (r.ok){
+      per[r.username] = (per[r.username] || 0) + 1;
+      if (R.maxPer && per[r.username] > R.maxPer){ r.ok = false; r.reason = "limite de chances"; continue; }
+      tickets.push({ username: r.username, text: r.text || "" });
+    }
+  }
+  pool = canonical(tickets);
+  const users = new Set(rawEntries.map(e => e.username));
+  const valid = new Set(pool.map(p => p.username));
+  $("#sRaw").textContent = rawEntries.length;
+  $("#sUsers").textContent = users.size;
+  $("#sValid").textContent = valid.size;
+  $("#sTickets").textContent = pool.length;
+  const need = R.nWin + R.nAlt;
+  $("#drawHint").textContent = !valid.size ? "Carregue participantes no passo 1." : valid.size < R.nWin ? `Só ${valid.size} pessoa(s) concorrendo para ${R.nWin} prêmio(s).` : valid.size < need ? `Atenção: só dá para sortear ${valid.size} nome(s) no total.` : `${valid.size} pessoas concorrendo.`;
+  $("#btnDraw").disabled = !valid.size;
+  renderTable();
+}
+function canonical(t){ return t.slice().sort((a, b) => a.username < b.username ? -1 : a.username > b.username ? 1 : a.text < b.text ? -1 : a.text > b.text ? 1 : 0); }
+
+function renderTable(){
+  const q = $("#search").value.trim().toLowerCase().replace(/^@/, "");
+  const showRej = $("#showRejected").checked;
+  let rows = evaluated.filter(r => (showRej || r.ok) && (!q || r.username.includes(q) || (r.text || "").toLowerCase().includes(q)));
+  const total = rows.length; rows = rows.slice(0, 1500);
+  $("#tbody").innerHTML = rows.map((r, i) => `<tr><td>${i + 1}</td><td class="u">@${esc(r.username)}</td><td>${esc(r.text).slice(0, 300)}</td><td>${r.ok ? '<span class="tag ok">concorre</span>' : `<span class="tag">${esc(r.reason)}</span>`}</td></tr>`).join("")
+    + (total > 1500 ? `<tr><td colspan="4" class="hint">…mais ${total - 1500} linhas (use a busca)</td></tr>` : "")
+    + (!total ? `<tr><td colspan="4" class="hint">Nada para mostrar.</td></tr>` : "");
+}
+["#nWin","#nAlt","#minMent","#chanceMode","#keywords","#kwMode","#maxPer","#excl","#uniqMent","#noSelfMent","#dupText","#sumMent"].forEach(s => { $(s).addEventListener("input", recompute); $(s).addEventListener("change", recompute); });
+$("#search").addEventListener("input", renderTable);
+$("#showRejected").addEventListener("change", renderTable);
+
+function download(name, content, type){
+  const a = document.createElement("a");
+  a.href = content instanceof Blob ? URL.createObjectURL(content) : URL.createObjectURL(new Blob([content], { type }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+$("#btnExportList").onclick = () => download("participantes.csv", "\uFEFFusuario;comentario\n" + pool.map(p => `${p.username};"${p.text.replace(/"/g, '""')}"`).join("\n"), "text/csv");
+
+/* ---------------- Motor do sorteio (auditável) ---------------- */
+// SHA-256 em JS puro (fallback quando crypto.subtle não existe, ex.: http:// ou alguns visualizadores)
+function sha256js(bytes){
+  const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  const H = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+  const l = bytes.length, nb = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(nb);
+  m.set(bytes); m[l] = 0x80;
+  const bits = l * 8; const dv = new DataView(m.buffer);
+  dv.setUint32(nb - 4, bits >>> 0); dv.setUint32(nb - 8, Math.floor(bits / 4294967296));
+  const W = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let o = 0; o < nb; o += 64){
+    for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + i * 4);
+    for (let i = 16; i < 64; i++){ const s0 = r(W[i-15],7) ^ r(W[i-15],18) ^ (W[i-15] >>> 3), s1 = r(W[i-2],17) ^ r(W[i-2],19) ^ (W[i-2] >>> 10); W[i] = (W[i-16] + s0 + W[i-7] + s1) >>> 0; }
+    let [a,b,c,d,e,f,g,h] = H;
+    for (let i = 0; i < 64; i++){
+      const t1 = (h + (r(e,6) ^ r(e,11) ^ r(e,25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) >>> 0;
+      const t2 = ((r(a,2) ^ r(a,13) ^ r(a,22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0]+=a; H[1]+=b; H[2]+=c; H[3]+=d; H[4]+=e; H[5]+=f; H[6]+=g; H[7]+=h;
+  }
+  const out = new Uint8Array(32); const od = new DataView(out.buffer);
+  H.forEach((v, i) => od.setUint32(i * 4, v)); return out;
+}
+async function sha256bytes(str){
+  const b = enc.encode(str);
+  if (window.crypto?.subtle) return new Uint8Array(await crypto.subtle.digest("SHA-256", b));
+  return sha256js(b);
+}
+async function sha256hex(str){
+  return [...await sha256bytes(str)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+const listString = p => p.map(x => x.username + "\t" + x.text.replace(/[\t\n\r]/g, " ")).join("\n");
+function randomSeed(){ const b = new Uint8Array(16); crypto.getRandomValues(b); return [...b].map(x => x.toString(16).padStart(2, "0")).join(""); }
+
+// Gerador determinístico: SHA-256(chave:contador) → blocos de 32 bits
+function makeRng(keyHex){
+  let counter = 0, buf = [];
+  async function next32(){
+    if (!buf.length){
+      const h = await sha256bytes(keyHex + ":" + (counter++));
+      for (let i = 0; i < 32; i += 4) buf.push(((h[i] << 24) | (h[i+1] << 16) | (h[i+2] << 8) | h[i+3]) >>> 0);
+    }
+    return buf.shift();
+  }
+  async function below(m){ // sem viés (rejeição)
+    const limit = Math.floor(4294967296 / m) * m;
+    while (true){ const u = await next32(); if (u < limit) return u % m; }
+  }
+  return { below };
+}
+// Embaralhamento Fisher–Yates progressivo; pula pessoa já sorteada (ganhadores sempre diferentes)
+async function runDraw(tickets, seed, nWin, nAlt){
+  const listHash = await sha256hex(listString(tickets));
+  const key = await sha256hex(listHash + "|" + seed);
+  const rng = makeRng(key);
+  const idx = tickets.map((_, i) => i);
+  const picked = [], seen = new Set();
+  const need = nWin + nAlt;
+  for (let i = 0; i < idx.length && picked.length < need; i++){
+    const j = i + await rng.below(idx.length - i);
+    [idx[i], idx[j]] = [idx[j], idx[i]];
+    const t = tickets[idx[i]];
+    if (seen.has(t.username)) continue;
+    seen.add(t.username); picked.push(t);
+  }
+  return { listHash, key, winners: picked.slice(0, nWin), alternates: picked.slice(nWin) };
+}
+
+/* ---------------- Animação ---------------- */
+let skip = false;
+const sleep = ms => new Promise(r => setTimeout(r, skip ? 0 : ms));
+$("#btnSkip").onclick = () => { skip = true; };
+async function animate(result){
+  const st = $("#stage"); st.classList.add("on"); skip = false;
+  const names = [...new Set(pool.map(p => p.username))];
+  const cnt = $("#count"), roll = $("#roll"), txt = $("#rollText"), lbl = $("#stageLbl");
+  roll.textContent = ""; txt.textContent = ""; lbl.textContent = "Preparando…";
+  cnt.classList.remove("hide");
+  for (const n of [3, 2, 1]){ if (skip) break; cnt.textContent = n; cnt.style.animation = "none"; void cnt.offsetWidth; cnt.style.animation = "pop .6s ease"; await sleep(800); }
+  cnt.classList.add("hide");
+  const all = [...result.winners.map((w, i) => [w, `${i + 1}º ganhador`, true]), ...result.alternates.map((w, i) => [w, `${i + 1}º suplente`, false])];
+  for (const [w, label, isWin] of all){
+    if (skip) break;
+    lbl.textContent = "Sorteando " + label + "…"; txt.textContent = ""; roll.classList.remove("final");
+    const total = isWin ? 34 : 18;
+    for (let k = 0; k < total && !skip; k++){
+      roll.textContent = "@" + names[Math.floor(Math.random() * names.length)];
+      await sleep(40 + Math.pow(k / total, 3) * 260);
+    }
+    roll.textContent = "@" + w.username; roll.classList.add("final");
+    lbl.textContent = "🏆 " + label; txt.textContent = w.text ? "“" + w.text.slice(0, 160) + "”" : "";
+    if (isWin) confetti();
+    await sleep(isWin ? 2200 : 1200);
+  }
+  st.classList.remove("on");
+}
+
+function confetti(){
+  const c = $("#confetti"), x = c.getContext("2d");
+  c.width = innerWidth; c.height = innerHeight;
+  const cols = ["#ff6a3d","#ff2e7e","#8a3cff","#ffc548","#3ddc97","#fff"];
+  const P = Array.from({ length: 180 }, () => ({ x: c.width / 2, y: c.height / 2, vx: (Math.random() - .5) * 18, vy: Math.random() * -18 - 4, s: 4 + Math.random() * 6, c: cols[Math.random() * cols.length | 0], r: Math.random() * 6, vr: (Math.random() - .5) * .4 }));
+  let f = 0;
+  (function tick(){
+    x.clearRect(0, 0, c.width, c.height);
+    P.forEach(p => { p.vy += .45; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+    if (++f < 160) requestAnimationFrame(tick); else x.clearRect(0, 0, c.width, c.height);
+  })();
+}
+
+/* ---------------- Sortear ---------------- */
+$("#btnDraw").onclick = async () => {
+  recompute();
+  if (!pool.length) return;
+  const R = getRules();
+  const seed = $("#seedIn").value.trim() || randomSeed();
+  const btn = $("#btnDraw"); btn.disabled = true;
+  const res = await runDraw(pool, seed, R.nWin, R.nAlt);
+  lastDraw = {
+    app: "Sorteio Livre", version: 1,
+    title: $("#title").value.trim() || "Sorteio no Instagram",
+    postUrl: $("#postUrl").value.trim(),
+    date: new Date().toISOString(),
+    seed, listHash: res.listHash, key: res.key,
+    nWin: R.nWin, nAlt: R.nAlt,
+    rules: R,
+    totalTickets: pool.length, totalPeople: new Set(pool.map(p => p.username)).size,
+    winners: res.winners, alternates: res.alternates,
+    participants: pool,
+  };
+  if ($("#anim").checked) await animate(res); else confetti();
+  renderResult(lastDraw);
+  saveHistory(lastDraw);
+  btn.disabled = false;
+  $("#result").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+$("#btnAgain").onclick = () => { $("#seedIn").value = ""; $("#btnDraw").click(); };
+
+function renderResult(d){
+  $("#result").classList.remove("hide");
+  $("#resTitle").textContent = "🏆 " + d.title;
+  $("#winners").innerHTML =
+    d.winners.map((w, i) => winnerHtml(w, `${i + 1}º`, "")).join("") +
+    (d.alternates.length ? `<p class="hint" style="margin:14px 0 8px">Suplentes (caso algum ganhador não responda ou não cumpra as regras):</p>` + d.alternates.map((w, i) => winnerHtml(w, `S${i + 1}`, "alt")).join("") : "");
+  $("#proof").innerHTML = `Data: ${new Date(d.date).toLocaleString("pt-BR")}<br>Participantes: ${d.totalPeople} pessoas / ${d.totalTickets} chances<br>Hash da lista (SHA-256): ${d.listHash}<br>Semente: ${esc(d.seed)}`;
+}
+function winnerHtml(w, pos, cls){
+  return `<div class="winner ${cls}"><div class="pos">${pos}</div><div style="min-width:0"><div class="who"><a href="https://www.instagram.com/${esc(w.username)}/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">@${esc(w.username)} ↗</a></div>${w.text ? `<div class="txt">${esc(w.text)}</div>` : ""}</div></div>`;
+}
+function resultText(d){
+  return `🏆 ${d.title}\n\n` + d.winners.map((w, i) => `${i + 1}º ganhador: @${w.username}`).join("\n") +
+    (d.alternates.length ? "\n\nSuplentes:\n" + d.alternates.map((w, i) => `${i + 1}º: @${w.username}`).join("\n") : "") +
+    `\n\n${d.totalPeople} participantes válidos · ${new Date(d.date).toLocaleString("pt-BR")}\nHash da lista: ${d.listHash.slice(0, 16)}… · Semente: ${d.seed}\nSorteio feito com aleatoriedade criptográfica e comprovante verificável.`;
+}
+$("#btnCopy").onclick = async () => { await navigator.clipboard.writeText(resultText(lastDraw)); $("#btnCopy").textContent = "✅ Copiado!"; setTimeout(() => $("#btnCopy").textContent = "📋 Copiar texto do resultado", 1500); };
+$("#btnReceipt").onclick = () => download(`comprovante-sorteio-${lastDraw.date.slice(0, 10)}.json`, JSON.stringify(lastDraw, null, 2), "application/json");
+
+/* ---------------- Imagem para Stories ---------------- */
+$("#btnCert").onclick = () => {
+  const d = lastDraw, W = 1080, H = 1920;
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#ff6a3d"); g.addColorStop(.5, "#ff2e7e"); g.addColorStop(1, "#8a3cff");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = "rgba(13,11,20,.86)"; roundRect(x, 70, 150, W - 140, H - 300, 60); x.fill();
+  x.textAlign = "center"; x.fillStyle = "#fff";
+  x.font = "130px system-ui,Segoe UI Emoji"; x.fillText("🏆", W / 2, 360);
+  x.font = "800 64px system-ui,Segoe UI"; wrap(x, d.title.toUpperCase(), W / 2, 470, W - 240, 76);
+  x.font = "500 38px system-ui,Segoe UI"; x.fillStyle = "#c9bde0"; x.fillText(d.winners.length > 1 ? "GANHADORES" : "GANHADOR(A)", W / 2, 640);
+  let y = 740;
+  const big = d.winners.length <= 3 ? 76 : d.winners.length <= 6 ? 56 : 40;
+  d.winners.slice(0, 12).forEach((w, i) => {
+    x.font = `800 ${big}px system-ui,Segoe UI`;
+    const gg = x.createLinearGradient(200, 0, W - 200, 0); gg.addColorStop(0, "#ffb36b"); gg.addColorStop(1, "#ff7ab0");
+    x.fillStyle = gg; fitText(x, (d.winners.length > 1 ? `${i + 1}º  ` : "") + "@" + w.username, W / 2, y, W - 220, big);
+    y += big + 34;
+  });
+  if (d.alternates.length){
+    y += 30; x.font = "500 34px system-ui,Segoe UI"; x.fillStyle = "#c9bde0"; x.fillText("SUPLENTES", W / 2, y); y += 56;
+    x.font = "600 38px system-ui,Segoe UI"; x.fillStyle = "#fff";
+    d.alternates.slice(0, 6).forEach((w, i) => { fitText(x, `${i + 1}º  @${w.username}`, W / 2, y, W - 240, 38); y += 54; });
+  }
+  x.fillStyle = "#a99cbf"; x.font = "400 30px system-ui,Segoe UI";
+  x.fillText(`${d.totalPeople} participantes válidos · ${new Date(d.date).toLocaleDateString("pt-BR")} ${new Date(d.date).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`, W / 2, H - 290);
+  x.font = "400 24px Consolas,monospace";
+  x.fillText("hash " + d.listHash.slice(0, 24) + "…  semente " + String(d.seed).slice(0, 16), W / 2, H - 245);
+  x.fillStyle = "#fff"; x.font = "700 34px system-ui,Segoe UI"; x.fillText("Parabéns! 🎉", W / 2, H - 190);
+  c.toBlob(b => download(`resultado-sorteio-${d.date.slice(0, 10)}.png`, b), "image/png");
+};
+function roundRect(x, a, b, w, h, r){ x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+function fitText(x, t, cx, y, max, size){ let s = size; const f = x.font; while (x.measureText(t).width > max && s > 18){ s -= 2; x.font = f.replace(/\d+px/, s + "px"); } x.fillText(t, cx, y); }
+function wrap(x, t, cx, y, max, lh){ const words = t.split(" "); let line = ""; for (const w of words){ const test = line ? line + " " + w : w; if (x.measureText(test).width > max && line){ x.fillText(line, cx, y); line = w; y += lh; } else line = test; } x.fillText(line, cx, y); }
+
+/* ---------------- Verificação ---------------- */
+$("#verifyIn").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; e.target.value = "";
+  const box = $("#verifyMsg");
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.participants) || !d.seed) throw new Error("Arquivo não parece um comprovante do Sorteio Livre.");
+    const parts = canonical(d.participants.map(p => ({ username: String(p.username), text: String(p.text || "") })));
+    const res = await runDraw(parts, d.seed, d.nWin, d.nAlt || 0);
+    const same = (a, b) => a.length === b.length && a.every((w, i) => w.username === b[i].username);
+    const hashOk = res.listHash === d.listHash;
+    const winOk = same(res.winners, d.winners || []) && same(res.alternates, d.alternates || []);
+    if (hashOk && winOk) showMsg(box, "ok", `✅ <b>Sorteio autêntico.</b> Refiz o sorteio com a mesma lista (${parts.length} chances) e a mesma semente e deu exatamente o mesmo resultado:<br>${res.winners.map(w => "@" + esc(w.username)).join(", ")}<div class="mono">hash ${res.listHash}</div>`);
+    else showMsg(box, "err", `❌ <b>Não confere.</b> ${!hashOk ? "A lista de participantes foi alterada (hash diferente). " : ""}${!winOk ? "Os ganhadores do comprovante não batem com o sorteio refeito: " + res.winners.map(w => "@" + esc(w.username)).join(", ") : ""}`);
+  } catch (err){ showMsg(box, "err", "Erro: " + esc(err.message)); }
+};
+
+/* ---------------- Histórico ---------------- */
+function getHist(){ try { return JSON.parse(localStorage.getItem("sl_hist") || "[]"); } catch { return []; } }
+function saveHistory(d){
+  const h = getHist(); h.unshift(d);
+  while (h.length){ try { localStorage.setItem("sl_hist", JSON.stringify(h.slice(0, 30))); break; } catch { h.pop(); if (h.length <= 1){ const s = { ...d, participants: [] }; try { localStorage.setItem("sl_hist", JSON.stringify([s])); } catch {} break; } } }
+  renderHist();
+}
+function renderHist(){
+  const h = getHist();
+  $("#hist").innerHTML = h.length ? h.map((d, i) => `<div class="hist-item"><div><b>${esc(d.title)}</b> — ${d.winners.map(w => "@" + esc(w.username)).join(", ")}<div class="hint" style="margin:0">${new Date(d.date).toLocaleString("pt-BR")} · ${d.totalPeople} participantes</div></div><div class="btns"><button class="btn" data-open="${i}">Abrir</button></div></div>`).join("") : `<p class="hint">Nenhum sorteio ainda.</p>`;
+  $$("#hist [data-open]").forEach(b => b.onclick = () => { lastDraw = h[+b.dataset.open]; renderResult(lastDraw); $("#result").scrollIntoView({ behavior: "smooth" }); });
+}
+$("#btnClearHist").onclick = () => { localStorage.removeItem("sl_hist"); renderHist(); };
+
+renderHist();
+recompute();
+</script>
+</body>
+</html>

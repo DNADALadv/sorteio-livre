@@ -6,113 +6,196 @@
 <title>Sorteio Livre — sorteios de Instagram grátis e auditáveis</title>
 <style>
 :root{
-  --bg:#0d0b14; --panel:#17131f; --panel2:#201a2b; --line:#2e2640; --text:#f3eefb; --muted:#a99cbf;
-  --a1:#ff6a3d; --a2:#ff2e7e; --a3:#8a3cff; --ok:#3ddc97; --warn:#ffc548; --bad:#ff5d6c;
-  --grad:linear-gradient(120deg,var(--a1),var(--a2) 50%,var(--a3));
+  --bg:#f6f5f8; --panel:#fff; --panel2:#f7f6fa; --line:#e8e5ef; --line2:#d9d5e3; --text:#16121f; --ink2:#3d3850; --muted:#6c6680;
+  --a1:#ff5a36; --a2:#ec2a7a; --a3:#7b3cf5; --ok:#0f9d66; --warn:#b77d00; --bad:#dc3550;
+  --grad:linear-gradient(120deg,var(--a1),var(--a2) 52%,var(--a3));
+  --ring:0 0 0 4px rgba(236,42,122,.13);
+  --shadow-sm:0 1px 2px rgba(22,18,31,.05);
+  --shadow:0 1px 2px rgba(22,18,31,.04),0 10px 30px rgba(22,18,31,.05);
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{background:radial-gradient(1200px 600px at 10% -10%,#2a1440 0,transparent 60%),radial-gradient(900px 500px at 110% 10%,#3a1424 0,transparent 55%),var(--bg);min-height:100vh}
-a{color:#ff8fb6}
-.wrap{max-width:1100px;margin:0 auto;padding:24px 18px 80px}
-header{display:flex;align-items:center;gap:14px;margin-bottom:8px}
-.logo{width:46px;height:46px;border-radius:14px;background:var(--grad);display:grid;place-items:center;font-size:24px;box-shadow:0 8px 30px #ff2e7e55}
-h1{margin:0;font-size:26px;letter-spacing:-.5px}
-.sub{color:var(--muted);margin:0 0 22px}
-.badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
-.badge{font-size:12.5px;padding:5px 10px;border:1px solid var(--line);border-radius:99px;color:var(--muted);background:#ffffff06}
-.badge b{color:var(--text)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px}
-.card h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:10px}
-.step{width:28px;height:28px;border-radius:50%;background:var(--grad);display:inline-grid;place-items:center;font-size:14px;font-weight:700}
-.hint{color:var(--muted);font-size:13.5px;margin:2px 0 14px}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-.tab{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:9px 14px;border-radius:12px;cursor:pointer;font-weight:600;font-size:14px}
-.tab.on{color:#fff;border-color:transparent;background:var(--grad)}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--a2);text-decoration:none}a:hover{text-decoration:underline}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* topo */
+.topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1140px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:34px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:17px;letter-spacing:-.3px;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:32px;height:32px;border-radius:9px;background:var(--grad);display:grid;place-items:center;color:#fff;box-shadow:0 6px 16px rgba(236,42,122,.3)}
+.mark svg.i{width:17px;height:17px}
+.nav{display:flex;gap:26px;font-size:14px;font-weight:500}
+.nav a{color:var(--muted)}.nav a:hover{color:var(--text);text-decoration:none}
+.topbar .btn{margin-left:auto}
+/* hero */
+.hero{max-width:1140px;margin:0 auto;padding:72px 24px 48px;display:grid;grid-template-columns:1.2fr .8fr;gap:56px;align-items:center}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:12.5px;font-weight:600;color:#b3145a;background:#fdeef5;border:1px solid #f8d2e3;padding:5px 12px;border-radius:99px}
+.eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--a2)}
+.hero h1{font-size:clamp(36px,5.2vw,58px);line-height:1.04;letter-spacing:-1.8px;margin:20px 0 18px;font-weight:800}
+.hero h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:18px;line-height:1.6;color:var(--muted);max-width:560px;margin:0 0 30px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.trust{display:flex;gap:10px 24px;margin-top:30px;color:var(--muted);font-size:13.5px;flex-wrap:wrap}
+.trust span{display:inline-flex;align-items:center;gap:7px}.trust svg.i{color:var(--ok);width:16px;height:16px}
+.phone{justify-self:center;width:290px;aspect-ratio:9/19;border-radius:46px;background:#0d0b12;padding:11px;box-shadow:0 40px 90px rgba(70,20,100,.25),0 0 0 1px rgba(0,0,0,.08);position:relative}
+.phone::before{content:"";position:absolute;top:20px;left:50%;transform:translateX(-50%);width:84px;height:22px;border-radius:20px;background:#0d0b12;z-index:2}
+.phone canvas{width:100%;height:100%;border-radius:36px;display:block;object-fit:cover;background:#222}
+.features{max-width:1140px;margin:0 auto 44px;padding:0 24px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.feat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow-sm)}
+.feat .ic{width:38px;height:38px;border-radius:11px;background:#fdeef5;color:var(--a2);display:grid;place-items:center;margin-bottom:14px}
+.feat h3{font-size:15px;margin:0 0 5px;letter-spacing:-.2px}
+.feat p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}
+.sectitle{max-width:1140px;margin:0 auto;padding:12px 24px 18px}
+.sectitle h2{font-size:28px;letter-spacing:-.8px;margin:0 0 6px}
+.sectitle p{margin:0;color:var(--muted)}
+/* conteúdo */
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px 80px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:30px;margin-bottom:22px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 4px;font-size:20px;letter-spacing:-.4px;font-weight:750;display:flex;align-items:center;gap:12px}
+.step{width:30px;height:30px;border-radius:9px;background:var(--text);color:#fff;display:inline-grid;place-items:center;font-size:14px;font-weight:700;flex:none}
+.hint{color:var(--muted);font-size:14px;margin:4px 0 20px}
+.tabs{display:inline-flex;gap:4px;padding:4px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;flex-wrap:wrap;margin-bottom:20px}
+.tab{background:transparent;border:0;color:var(--muted);padding:9px 15px;border-radius:10px;cursor:pointer;font:inherit;font-weight:600;font-size:14px;transition:all .15s}
+.tab:hover{color:var(--text)}
+.tab.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(22,18,31,.1),0 0 0 1px var(--line)}
 .pane{display:none}.pane.on{display:block}
-textarea,input[type=text],input[type=number],input[type=password],select{width:100%;background:#0f0c16;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 12px;font:inherit;outline:none}
-textarea{min-height:190px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:13px}
-textarea:focus,input:focus,select:focus{border-color:#ff2e7e}
-label{font-size:13.5px;color:var(--muted);display:block;margin:0 0 5px}
-.row{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:12px}
-.chk{display:flex;align-items:flex-start;gap:9px;color:var(--text);font-size:14px;cursor:pointer;margin:0}
-.chk input{margin-top:3px;accent-color:#ff2e7e;width:16px;height:16px}
-.btn{border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
-.btn:hover{filter:brightness(1.15)}
-.btn.main{background:var(--grad);border:0;color:#fff;box-shadow:0 8px 26px #ff2e7e44}
-.btn.big{font-size:19px;padding:16px 30px;border-radius:16px}
+textarea,input[type=text],input[type=number],input[type=password],select{width:100%;background:#fff;border:1px solid var(--line2);color:var(--text);border-radius:11px;padding:11px 13px;font:inherit;font-size:14.5px;outline:none;transition:border-color .15s,box-shadow .15s}
+textarea{min-height:190px;resize:vertical;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:13px;background:#fcfbfd;line-height:1.5}
+textarea:focus,input:focus,select:focus{border-color:var(--a2);box-shadow:var(--ring)}
+select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236c6680' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:36px}
+input[type=file]{font:inherit;font-size:14px;color:var(--muted)}
+input[type=file]::file-selector-button{font:inherit;font-weight:600;font-size:14px;margin-right:12px;padding:9px 14px;border-radius:10px;border:1px solid var(--line2);background:#fff;color:var(--text);cursor:pointer}
+label{font-size:13px;font-weight:600;color:var(--ink2);display:block;margin:0 0 7px}
+.row{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:16px}
+.chk{display:flex;align-items:flex-start;gap:10px;color:var(--ink2);font-size:14px;font-weight:500;cursor:pointer;margin:0}
+.chk input{margin-top:2px;accent-color:var(--a2);width:17px;height:17px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:11px;padding:10px 17px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;background:#fff;color:var(--text);border:1px solid var(--line2);box-shadow:var(--shadow-sm);transition:background .15s,transform .05s,box-shadow .15s;text-decoration:none}
+.btn:hover{background:var(--panel2);text-decoration:none}
+.btn:active{transform:translateY(1px)}
+.btn.main{background:var(--text);border-color:var(--text);color:#fff}
+.btn.main:hover{background:#2c2538}
+.btn.big{background:var(--grad);border:0;color:#fff;font-size:16px;padding:14px 26px;border-radius:13px;box-shadow:0 10px 26px rgba(236,42,122,.3)}
+.btn.big:hover{filter:brightness(1.05);background:var(--grad)}
+.btn.ghost{background:transparent;box-shadow:none}
 .btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
 .btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
-.stat{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.stat .n{font-size:24px;font-weight:800}
-.stat .l{font-size:12.5px;color:var(--muted)}
-.list{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:22px 0 18px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat .n{font-size:28px;font-weight:800;letter-spacing:-.8px;line-height:1.2}
+.stat .l{font-size:12.5px;color:var(--muted);font-weight:500}
+.list{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:14px}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{position:sticky;top:0;background:var(--panel2);color:var(--muted);font-weight:600}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:#faf9fc;color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+tr:hover td{background:#fcfbfe}
 td.u{white-space:nowrap;font-weight:600}
-.tag{font-size:11.5px;padding:2px 7px;border-radius:99px;background:#ff5d6c22;color:var(--bad);white-space:nowrap}
-.tag.ok{background:#3ddc9722;color:var(--ok)}
-.msg{padding:10px 12px;border-radius:12px;font-size:14px;margin:10px 0;display:none}
+.tag{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:#fdecef;color:var(--bad);white-space:nowrap}
+.tag.ok{background:#e7f7f0;color:var(--ok)}
+.msg{padding:12px 14px;border-radius:12px;font-size:14px;margin:14px 0;display:none;line-height:1.5}
 .msg.show{display:block}
-.msg.ok{background:#3ddc9718;border:1px solid #3ddc9755}
-.msg.err{background:#ff5d6c18;border:1px solid #ff5d6c55}
-.msg.info{background:#8a3cff18;border:1px solid #8a3cff55}
-.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
-.media{border:2px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;background:var(--panel2);font-size:12px}
-.media.on{border-color:#ff2e7e}
-.media img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#000}
-.media div{padding:6px 8px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-details{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px}
-summary{cursor:pointer;font-weight:600}
-details ol,details ul{color:var(--muted);font-size:13.5px;padding-left:20px}
+.msg.ok{background:#ecf9f3;border:1px solid #c5ebda;color:#0b5c3d}
+.msg.err{background:#fdf0f2;border:1px solid #f5c8d0;color:#8f1d31}
+.msg.info{background:#f4f0fe;border:1px solid #ddd3fb;color:#3b2479}
+.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:14px}
+.media{border:2px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;background:#fff;font-size:12px;transition:border-color .15s}
+.media.on{border-color:var(--a2)}
+.media img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#eee}
+.media div{padding:7px 9px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:14px}
+summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--ink2)}
+details ol,details ul{color:var(--muted);font-size:13.5px;padding-left:20px;margin-bottom:4px}
+details li{margin:4px 0}
 /* palco */
-#stage{position:fixed;inset:0;background:#07050bee;backdrop-filter:blur(6px);z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;padding:20px;text-align:center}
+#stage{position:fixed;inset:0;background:rgba(10,8,16,.94);backdrop-filter:blur(8px);z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;padding:20px;text-align:center}
 #stage.on{display:flex}
+#stage .btn{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.16);box-shadow:none}
+#stage .btn:hover{background:rgba(255,255,255,.16)}
 #stageCanvas{height:min(calc(100vh - 100px),calc((100vw - 40px)*16/9));width:auto;aspect-ratio:9/16;border-radius:20px;box-shadow:0 20px 80px #000a;background:#000}
 #stage:fullscreen{background:#000}
 #stage:fullscreen #stageCanvas{height:min(calc(100vh - 70px),calc((100vw - 20px)*16/9));border-radius:0}
-#stage .lbl{color:var(--muted);font-size:18px;margin-bottom:10px;letter-spacing:1px;text-transform:uppercase}
-#roll{font-size:clamp(34px,7vw,76px);font-weight:900;min-height:1.3em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;word-break:break-all}
-#roll.final{animation:pop .6s ease}
-#rollText{color:var(--muted);max-width:700px;margin-top:10px;min-height:1.5em;font-size:17px}
-#count{font-size:150px;font-weight:900;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
-.winner{display:flex;gap:14px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
-.winner .pos{width:40px;height:40px;border-radius:12px;background:var(--grad);display:grid;place-items:center;font-weight:800;flex:none}
-.winner.alt .pos{background:#3a3150}
-.winner .who{font-weight:800;font-size:17px}
+.winner{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow-sm)}
+.winner .pos{width:42px;height:42px;border-radius:12px;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.winner.alt .pos{background:#efecf5;color:var(--ink2)}
+.winner .who{font-weight:750;font-size:17px;letter-spacing:-.2px}
+.winner .who a{color:var(--text)!important}
 .winner .txt{color:var(--muted);font-size:13.5px;word-break:break-word}
-.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;word-break:break-all;color:var(--muted)}
-.hist-item{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:9px 0;font-size:14px;align-items:center}
+.mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12.5px;word-break:break-all;color:inherit;opacity:.85}
+.hist-item{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:12px 0;font-size:14px;align-items:center}
 .hist-item:last-child{border:0}
-footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:30px}
+.logo{width:46px;height:46px;border-radius:50%;background:var(--grad);display:grid;place-items:center;font-size:22px;color:#fff;flex:none}
+footer.site{border-top:1px solid var(--line);background:#fff}
+footer.site .in{max-width:1140px;margin:0 auto;padding:28px 24px;display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:var(--muted);font-size:13.5px}
+footer.site .links{display:flex;gap:20px}
+footer.site .links a{color:var(--muted)}
 .hide{display:none!important}
+@media (max-width:920px){
+  .hero{grid-template-columns:1fr;padding:44px 20px 32px;gap:36px}
+  .phone{width:230px}
+  .features{grid-template-columns:1fr 1fr}
+  .nav{display:none}
+}
+@media (max-width:560px){
+  .topbar .in{padding:10px 16px}
+  .topbar .btn{padding:8px 12px;font-size:13px}
+  .hero{padding:32px 16px 24px}
+  .lead{font-size:16px}
+  .features{grid-template-columns:1fr;padding:0 16px}
+  .wrap,.sectitle{padding-left:16px;padding-right:16px}
+  .card{padding:20px;border-radius:16px}
+  .tabs{display:flex}
+  .tab{flex:1 1 auto;text-align:center}
+  .btn.big{width:100%}
+  .ctas .btn{flex:1}
+}
 </style>
 </head>
 <body>
 <canvas id="confetti"></canvas>
-<div class="wrap">
-  <header><div class="logo">🎁</div><div><h1>Sorteio Livre</h1></div></header>
-  <p class="sub">Sorteios de comentários (feed/reels) e de participantes de stories. Grátis, sem limite, sem cadastro. Tudo roda no seu navegador.</p>
-  <div class="badges">
-    <span class="badge">🔐 Aleatoriedade <b>criptográfica</b></span>
-    <span class="badge">🧾 Comprovante <b>verificável</b> por qualquer pessoa</span>
-    <span class="badge">♾️ Sorteios <b>ilimitados</b></span>
-    <span class="badge">🙈 Nada fica <b>guardado</b> em servidor</span>
+<header class="topbar"><div class="in">
+  <a class="brand" href="#"><span class="mark"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span>Sorteio Livre</a>
+  <nav class="nav"><a href="#participantes">Como funciona</a><a href="#sortear">Sortear</a><a href="#conferir">Conferir sorteio</a><a href="#historico">Histórico</a></nav>
+  <a class="btn main" href="#participantes">Começar sorteio</a>
+</div></header>
+
+<section class="hero">
+  <div>
+    <span class="eyebrow"><span class="dot"></span>Grátis, sem cadastro e sem limite de sorteios</span>
+    <h1>Sorteios no Instagram <em>justos, rápidos</em> e prontos para postar.</h1>
+    <p class="lead">Importe os comentários do seu post, defina as regras e revele o ganhador com roleta animada. Baixe o vídeo vertical para Reels e Stories e compartilhe o comprovante que qualquer pessoa pode conferir.</p>
+    <div class="ctas">
+      <a class="btn big" href="#participantes">Fazer um sorteio <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn" href="#conferir">Conferir um sorteio</a>
+    </div>
+    <div class="trust">
+      <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Aleatoriedade criptográfica</span>
+      <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Vídeo MP4 1080×1920</span>
+      <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Sem marca d'água</span>
+    </div>
   </div>
+  <div class="phone"><canvas id="heroCanvas" width="1080" height="1920"></canvas></div>
+</section>
+
+<section class="features">
+  <div class="feat"><div class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></div><h3>Grátis e ilimitado</h3><p>Sorteie quantas vezes quiser, com quantos ganhadores e suplentes precisar.</p></div>
+  <div class="feat"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>Resultado auditável</h3><p>Cada sorteio gera um comprovante que qualquer pessoa pode refazer e conferir.</p></div>
+  <div class="feat"><div class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-3v10l-6-3"/></svg></div><h3>Vídeo para Reels</h3><p>Roleta ou nomes rolando, gravados em vídeo vertical com 6 estilos visuais.</p></div>
+  <div class="feat"><div class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h3>Privado por padrão</h3><p>Nada é guardado em servidor. Os comentários ficam só no seu navegador.</p></div>
+</section>
+
+<div class="sectitle"><h2>Faça seu sorteio em 3 passos</h2><p>Importe os participantes, ajuste as regras e revele o resultado.</p></div>
+<div class="wrap">
 
   <!-- PASSO 1 -->
-  <section class="card">
+  <section class="card" id="participantes">
     <h2><span class="step">1</span> Participantes</h2>
     <p class="hint">Escolha como trazer os participantes.</p>
     <div class="tabs" id="srcTabs">
-      <button class="tab on" data-p="pApi">🔗 Link do post (automático)</button>
-      <button class="tab" data-p="pPaste">💬 Colar comentários</button>
-      <button class="tab" data-p="pList">📱 Stories / Lista manual</button>
-      <button class="tab" data-p="pFile">📄 Arquivo (CSV/TXT/JSON)</button>
+      <button class="tab on" data-p="pApi">Link do post (automático)</button>
+      <button class="tab" data-p="pPaste">Colar comentários</button>
+      <button class="tab" data-p="pList">Stories / Lista manual</button>
+      <button class="tab" data-p="pFile">Arquivo (CSV/TXT/JSON)</button>
     </div>
 
     <div class="pane" id="pPaste">
@@ -167,13 +250,13 @@ https://instagram.com/carla.lima"></textarea>
       <p class="hint" style="margin-top:0">Conecte sua conta uma vez, cole o link do post/reels e o site acha a publicação e puxa <b>todos</b> os comentários e respostas sozinho, pela API oficial e gratuita da Meta. Funciona com posts da conta conectada (Profissional: Criador ou Empresa). Seu acesso fica criptografado só no seu navegador.</p>
       <div id="loginArea" class="hide" style="margin-bottom:14px">
         <div class="btns">
-          <a class="btn main big" id="btnLogin" href="/auth/login" style="text-decoration:none">📸 Entrar com Instagram</a>
+          <a class="btn main big" id="btnLogin" href="/auth/login" style="text-decoration:none">Entrar com Instagram</a>
           <a class="btn hide" id="btnLogout" href="/auth/logout" style="text-decoration:none">Sair</a>
         </div>
       </div>
       <div id="profileBox" class="hide" style="display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:12px"></div>
       <div class="row">
-        <div style="grid-column:1/-1"><label>🔗 Link do post ou reels</label><input type="text" id="apiLink" placeholder="https://www.instagram.com/p/C1a2B3c4D5e/  ou  https://www.instagram.com/reel/..."></div>
+        <div style="grid-column:1/-1"><label>Link do post ou reels</label><input type="text" id="apiLink" placeholder="https://www.instagram.com/p/C1a2B3c4D5e/  ou  https://www.instagram.com/reel/..."></div>
       </div>
       <div class="btns" style="margin-bottom:16px"><button class="btn main big" id="btnByLink">Buscar comentários do link</button><span id="linkProgress" class="hint" style="margin:0"></span></div>
       <details id="manualTok" open><summary>Token manual / escolher publicação</summary>
@@ -208,7 +291,7 @@ https://instagram.com/carla.lima"></textarea>
   </section>
 
   <!-- PASSO 2 -->
-  <section class="card">
+  <section class="card" id="regras">
     <h2><span class="step">2</span> Regras do sorteio</h2>
     <p class="hint">As regras são aplicadas na hora; a lista final de quem concorre aparece embaixo.</p>
     <div class="row">
@@ -246,7 +329,7 @@ https://instagram.com/carla.lima"></textarea>
       <div class="stat"><div class="n" id="sTickets">0</div><div class="l">chances no total</div></div>
     </div>
     <div class="btns" style="margin-bottom:10px">
-      <input type="text" id="search" placeholder="🔎 Buscar participante..." style="max-width:280px">
+      <input type="text" id="search" placeholder="Buscar participante..." style="max-width:280px">
       <label class="chk"><input type="checkbox" id="showRejected"> Mostrar desclassificados</label>
       <button class="btn" id="btnExportList">Baixar lista final</button>
       <button class="btn" id="btnClear">Limpar participantes</button>
@@ -255,15 +338,15 @@ https://instagram.com/carla.lima"></textarea>
   </section>
 
   <!-- PASSO 3 -->
-  <section class="card">
+  <section class="card" id="sortear">
     <h2><span class="step">3</span> Sortear</h2>
     <div class="row">
       <div><label>Semente pública (opcional — deixe vazio para gerar uma aleatória)</label><input type="text" id="seedIn" placeholder="ex.: número da Mega-Sena do dia, ou deixe vazio"></div>
       <div><label>Como revelar o ganhador</label>
         <select id="revealMode">
-          <option value="wheel">🎡 Girar roleta</option>
-          <option value="names">🎰 Nomes rolando (caça-níquel)</option>
-          <option value="quick">⚡ Rápido</option>
+          <option value="wheel">Girar roleta</option>
+          <option value="names">Nomes rolando (caça-níquel)</option>
+          <option value="quick">Rápido</option>
         </select></div>
       <div><label>Estilo do vídeo e da imagem</label>
         <select id="cardTheme">
@@ -277,10 +360,10 @@ https://instagram.com/carla.lima"></textarea>
     </div>
     <div class="btns" style="margin-bottom:14px;gap:18px">
       <label class="chk"><input type="checkbox" id="anim" checked> Mostrar animação com contagem regressiva</label>
-      <label class="chk"><input type="checkbox" id="recVideo" checked> 🎬 Gravar vídeo do sorteio (vertical 9:16 para Stories/Reels)</label>
+      <label class="chk"><input type="checkbox" id="recVideo" checked> Gravar vídeo do sorteio (vertical 9:16 para Stories/Reels)</label>
       <label class="chk"><input type="checkbox" id="fullOnDraw"> Apresentar em tela cheia (para live)</label>
     </div>
-    <div class="btns"><button class="btn main big" id="btnDraw">🎲 SORTEAR AGORA</button><span class="hint" id="drawHint" style="margin:0"></span></div>
+    <div class="btns"><button class="btn main big" id="btnDraw">Sortear agora</button><span class="hint" id="drawHint" style="margin:0"></span></div>
     <div id="result" class="hide" style="margin-top:20px">
       <h3 style="margin:0 0 12px" id="resTitle">Resultado</h3>
       <div id="winners"></div>
@@ -289,38 +372,38 @@ https://instagram.com/carla.lima"></textarea>
         <div class="mono" id="proof"></div>
       </div>
       <div class="btns">
-        <button class="btn main hide" id="btnVideo">🎬 Baixar vídeo do sorteio</button>
-        <button class="btn main" id="btnCert">🖼️ Baixar imagem p/ Stories</button>
-        <button class="btn" id="btnReplay">🎬 Gerar vídeo (com o estilo escolhido)</button>
-        <button class="btn" id="btnCopy">📋 Copiar texto do resultado</button>
-        <button class="btn" id="btnReceipt">🧾 Baixar comprovante (.json)</button>
-        <button class="btn" id="btnAgain">🔁 Sortear de novo</button>
+        <button class="btn main hide" id="btnVideo">Baixar vídeo do sorteio</button>
+        <button class="btn main" id="btnCert">Baixar imagem p/ Stories</button>
+        <button class="btn" id="btnReplay">Gerar vídeo (com o estilo escolhido)</button>
+        <button class="btn" id="btnCopy">Copiar texto do resultado</button>
+        <button class="btn" id="btnReceipt">Baixar comprovante (.json)</button>
+        <button class="btn" id="btnAgain">Sortear de novo</button>
       </div>
     </div>
   </section>
 
   <!-- Verificação + Histórico -->
-  <section class="card">
-    <h2>🧾 Conferir um sorteio</h2>
+  <section class="card" id="conferir">
+    <h2>Conferir um sorteio</h2>
     <p class="hint">Qualquer pessoa pode abrir um comprovante (.json) aqui e o sistema refaz o sorteio do zero: mesma lista + mesma semente = mesmos ganhadores. Se alguém mexeu na lista ou no resultado, aparece na hora.</p>
     <input type="file" id="verifyIn" accept=".json">
     <div class="msg" id="verifyMsg"></div>
   </section>
 
-  <section class="card">
-    <h2>🕘 Histórico neste navegador</h2>
+  <section class="card" id="historico">
+    <h2>Histórico neste navegador</h2>
     <div id="hist"><p class="hint">Nenhum sorteio ainda.</p></div>
     <div class="btns" style="margin-top:10px"><button class="btn" id="btnClearHist">Apagar histórico</button></div>
   </section>
 
-  <footer>Sorteio Livre · ferramenta independente, sem vínculo com Instagram/Meta · roda 100% offline (exceto a aba API).</footer>
-</div>
+  </div>
+<footer class="site"><div class="in"><span>© 2026 Sorteio Livre · Ferramenta independente, sem vínculo com Instagram ou Meta.</span><span class="links"><a href="#conferir">Conferir sorteio</a><a href="/privacidade">Privacidade</a></span></div></footer>
 
 <div id="stage">
   <canvas id="stageCanvas" width="1080" height="1920"></canvas>
   <div class="btns" style="margin-top:14px;justify-content:center">
     <span class="hint" id="recBadge" style="margin:0;color:#ff5d6c">● gravando vídeo</span>
-    <button class="btn" id="btnFull">⛶ Tela cheia</button>
+    <button class="btn" id="btnFull">Tela cheia</button>
     <button class="btn" id="btnSkip">Pular animação</button>
   </div>
 </div>
@@ -1024,9 +1107,9 @@ let lastVideo = null;
 function setVideo(r){
   lastVideo = r && r.video;
   $("#btnVideo").classList.toggle("hide", !lastVideo);
-  if (lastVideo) $("#btnVideo").textContent = `🎬 Baixar vídeo do sorteio (${lastVideo.ext.toUpperCase()})`;
-  if (r && r.recorded && !r.completed) $("#btnReplay").textContent = "🎬 Gerar vídeo (a animação foi pulada)";
-  else $("#btnReplay").textContent = "🎬 Gerar vídeo (com o estilo escolhido)";
+  if (lastVideo) $("#btnVideo").textContent = `Baixar vídeo do sorteio (${lastVideo.ext.toUpperCase()})`;
+  if (r && r.recorded && !r.completed) $("#btnReplay").textContent = "Gerar vídeo (a animação foi pulada)";
+  else $("#btnReplay").textContent = "Gerar vídeo com o estilo escolhido";
 }
 const sceneOpts = extra => ({ mode: $("#revealMode").value, theme: $("#cardTheme").value, record: $("#recVideo").checked, full: $("#fullOnDraw").checked, ...extra });
 $("#btnVideo").onclick = async () => {
@@ -1089,7 +1172,7 @@ $("#btnAgain").onclick = () => { $("#seedIn").value = ""; $("#btnDraw").click();
 
 function renderResult(d){
   $("#result").classList.remove("hide");
-  $("#resTitle").textContent = "🏆 " + d.title;
+  $("#resTitle").textContent = d.title;
   $("#winners").innerHTML =
     d.winners.map((w, i) => winnerHtml(w, `${i + 1}º`, "")).join("") +
     (d.alternates.length ? `<p class="hint" style="margin:14px 0 8px">Suplentes (caso algum ganhador não responda ou não cumpra as regras):</p>` + d.alternates.map((w, i) => winnerHtml(w, `S${i + 1}`, "alt")).join("") : "");
@@ -1103,7 +1186,7 @@ function resultText(d){
     (d.alternates.length ? "\n\nSuplentes:\n" + d.alternates.map((w, i) => `${i + 1}º: @${w.username}`).join("\n") : "") +
     `\n\n${d.totalPeople} participantes válidos · ${new Date(d.date).toLocaleString("pt-BR")}\nHash da lista: ${d.listHash.slice(0, 16)}… · Semente: ${d.seed}\nSorteio feito com aleatoriedade criptográfica e comprovante verificável.`;
 }
-$("#btnCopy").onclick = async () => { await navigator.clipboard.writeText(resultText(lastDraw)); $("#btnCopy").textContent = "✅ Copiado!"; setTimeout(() => $("#btnCopy").textContent = "📋 Copiar texto do resultado", 1500); };
+$("#btnCopy").onclick = async () => { await navigator.clipboard.writeText(resultText(lastDraw)); $("#btnCopy").textContent = "Copiado!"; setTimeout(() => $("#btnCopy").textContent = "Copiar texto do resultado", 1500); };
 $("#btnReceipt").onclick = () => download(`comprovante-sorteio-${lastDraw.date.slice(0, 10)}.json`, JSON.stringify(lastDraw, null, 2), "application/json");
 
 /* ---------------- Imagem para Stories ---------------- */
@@ -1169,6 +1252,18 @@ $("#btnClearHist").onclick = () => { localStorage.removeItem("sl_hist"); renderH
 
 renderHist();
 recompute();
+
+// Celular de demonstração no topo da página
+(function heroDemo(){
+  const cv = document.getElementById("heroCanvas"); if (!cv) return;
+  const x = cv.getContext("2d");
+  const demo = { title: "Sorteio de Natal", winners: [{ username: "maria.souza" }], alternates: [{ username: "joao_pedro" }, { username: "carla.lima" }],
+    totalPeople: 1248, date: new Date().toISOString(), listHash: "9f2c41ab77e0d3c5b18a6e42f0c9d7a1", seed: "a41b9c0e7d2f" };
+  const order = ["classico", "neon", "celebracao", "edEscuro", "duotone", "edClaro"]; let i = 0;
+  const draw = () => { const th = THEMES[order[i++ % order.length]]; paintBg(x, th); drawResultContent(x, demo, th); brand(x, th); };
+  draw(); setInterval(draw, 2600);
+})();
+
 </script>
 </body>
 </html>

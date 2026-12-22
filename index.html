@@ -654,6 +654,11 @@ async function byLinkService(link){
     const nUsers = new Set(out.map(e => e.username)).size;
     const plat = j.platform === "tiktok" ? "TikTok" : "Instagram";
     loadEntries(out.filter(e => USERNAME_OK(e.username)), false, `${plat}${j.post?.owner ? " @" + j.post.owner : ""}: ${out.length} comentários de ${nUsers} perfis`);
+    if (j.post?.owner){
+      const ex = $("#excl"), o = "@" + normUser(j.post.owner);
+      if (!ex.value.toLowerCase().split(/[\s,]+/).includes(o)){ ex.value = (ex.value.trim() ? ex.value.trim() + "\n" : "") + o; recompute(); }
+      $("#srcMsg").innerHTML += `<br>O dono do post (${esc(o)}) foi colocado em <b>Excluir usuários</b> no passo 2.`;
+    }
     if (j.partialText){
       $("#srcMsg").innerHTML += `<br><span style="font-weight:600">Atenção:</span> todos os perfis vieram, mas o texto dos comentários chega cortado na busca grátis. Para sortear, deixe <b>Marcações mínimas = 0</b> e sem palavra obrigatória no passo 2. Se a regra exigir marcar amigos, use a aba <b>Colar comentários</b>.`;
       if ($("#minMent")) $("#minMent").value = 0;

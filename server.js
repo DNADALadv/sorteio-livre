@@ -130,8 +130,8 @@ const slug = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "
 function fbUser(it){
   const url = it.profileUrl || (it.author && it.author.url) || "";
   const m = /facebook\.com\/(?!profile\.php)([A-Za-z0-9.]{3,})/.exec(url);
-  if (m) return m[1].toLowerCase();
-  const id = (/[?&]id=(\d+)/.exec(url) || [])[1];
+  if (m && !/^\d+$/.test(m[1])) return m[1].toLowerCase();
+  const id = (/[?&]id=(\d+)/.exec(url) || [])[1] || (m && m[1]);
   const n = slug(it.profileName || (it.author && it.author.name));
   return n ? (id ? n + "." + id.slice(-4) : n) : (id ? "fb." + id : null);
 }
@@ -153,6 +153,12 @@ function flatten(items){
     for (const r of [].concat(it.replies || [], it.childComments || [], it.comments || [])){ const x = toComment(r); if (x) out.push(x); }
   }
   return out;
+}
+// dados públicos oficiais da publicação (título, autor, capa)
+async function oembed(L){
+  const ep = L.platform === "youtube" ? "https://www.youtube.com/oembed?format=json&url=" : L.platform === "tiktok" ? "https://www.tiktok.com/oembed?url=" : null;
+  if (!ep) return {};
+  try { const r = await fetch(ep + encodeURIComponent(L.url), { signal: AbortSignal.timeout(8000) }); return r.ok ? await r.json() : {}; } catch { return {}; }
 }
 async function fetchByLink(L, MAX_COMMENTS){
   if (L.platform === "instagram"){
@@ -177,6 +183,7 @@ async function fetchByLink(L, MAX_COMMENTS){
     try { const r = await apifyRun(main[0], main[1]); if (r.some(x => toComment(x))) return r; } catch {}
     return backup ? apifyRun(backup[0], backup[1]) : [];
   };
+  const oeP = oembed(L);
   if (L.platform === "tiktok"){
     const items = await tryRun(
       ["dami_studio~tiktok-comments-scraper", { videoUrls: [L.url], maxComments: MAX_COMMENTS, includeReplies: true, maxRepliesPerComment: 50, videoDetails: true }],
@@ -184,14 +191,16 @@ async function fetchByLink(L, MAX_COMMENTS){
     const first = items.find(x => x && x.ok !== false && !x.error) || {};
     const vurl = first.videoUrl || first.videoWebUrl || L.url;
     const owner = L.owner || (/\/@([^/]+)\//.exec(vurl) || [])[1] || pick(first.videoAuthor, first.creator && first.creator.uniqueId);
-    return { platform: "tiktok", url: vurl, post: { owner, caption: pick(first.videoDescription, first.videoText, ""), commentsCount: pick(first.videoComments, first.videoCommentCount) }, comments: dedupe(flatten(items)) };
+    const oe = await oeP;
+    return { platform: "tiktok", url: vurl, post: { owner: pick(oe.author_unique_id, owner), ownerName: oe.author_name, caption: pick(oe.title, first.videoDescription, first.videoText, ""), thumbnail: oe.thumbnail_url, commentsCount: pick(first.videoComments, first.videoCommentCount) }, comments: dedupe(flatten(items)) };
   }
   if (L.platform === "youtube"){
     const items = await tryRun(
       ["dami_studio~youtube-comments-scraper", { videoUrls: [L.url], maxComments: MAX_COMMENTS }],
       ["streamers~youtube-comments-scraper", { startUrls: [{ url: L.url }], maxComments: MAX_COMMENTS, sortCommentsBy: "NEWEST_FIRST" }]);
     const first = items.find(x => x && x.ok !== false && !x.error) || {};
-    return { platform: "youtube", url: L.url, post: { owner: pick(first.channelHandle, first.channelName, first.videoAuthor), caption: pick(first.title, first.videoTitle, ""), commentsCount: first.commentsCount }, comments: dedupe(flatten(items)) };
+    const oe = await oeP;
+    return { platform: "youtube", url: L.url, post: { owner: pick(oe.author_name, first.channelHandle, first.channelName, first.videoAuthor), caption: pick(oe.title, first.title, first.videoTitle, ""), thumbnail: oe.thumbnail_url, commentsCount: first.commentsCount }, comments: dedupe(flatten(items)) };
   }
   // facebook
   const items = await tryRun(

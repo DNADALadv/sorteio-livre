@@ -154,7 +154,7 @@ function flatten(items){
   }
   return out;
 }
-async function fetchByLink(L){
+async function fetchByLink(L, MAX_COMMENTS){
   if (L.platform === "instagram"){
     // memo23: no plano grátis do Apify devolve TODOS os @ (o texto vem cortado); o oficial do Apify para em ~15
     const commentsP = apifyRun("memo23~apify-instagram-comments-scraper", { startUrls: [{ url: L.url }], directUrls: [L.url], maxItems: MAX_COMMENTS, resultsLimit: MAX_COMMENTS, includeNestedComments: true })
@@ -265,14 +265,16 @@ async function handle(req, res){
     if (!APIFY) return send(res, 503, { error: { message: "Busca por link ainda não configurada no servidor." } });
     const L = parseLink(url.searchParams.get("url") || "");
     if (!L) return send(res, 400, { error: { message: "Link inválido. Use o link de uma publicação do Instagram, TikTok, YouTube ou Facebook." } });
+    const max = Math.min(MAX_COMMENTS, Math.max(20, parseInt(url.searchParams.get("max")) || MAX_COMMENTS));
+    L.key += ":" + max;
     const hit = linkCache.get(L.key);
     if (hit && Date.now() - hit.t < 15 * 60e3) return send(res, 200, hit.v);
     const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
     if (!rateOk(ip)) return send(res, 429, { error: { message: `Limite de ${LINK_PER_HOUR} buscas por hora atingido. Tente mais tarde.` } });
     try {
-      const v = await fetchByLink(L);
+      const v = await fetchByLink(L, max);
       if (!v.comments.length) return send(res, 404, { error: { message: "Não encontrei comentários nesse link. Confira se o post é público e tem comentários." } });
-      v.limit = MAX_COMMENTS; v.truncated = v.comments.length >= MAX_COMMENTS;
+      v.limit = max; v.truncated = v.comments.length >= max;
       linkCache.set(L.key, { t: Date.now(), v });
       if (linkCache.size > 200) linkCache.delete(linkCache.keys().next().value);
       return send(res, 200, v);

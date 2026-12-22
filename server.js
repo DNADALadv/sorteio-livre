@@ -2,6 +2,9 @@
 // Variáveis de ambiente:
 //   IG_APP_ID      — "ID do app" (painel Meta → Configurações do app → Básico)
 //   IG_APP_SECRET  — "Chave secreta do app" (mesma tela)
+//   APIFY_TOKEN    — opcional; liga a busca só pelo link (Instagram e TikTok) via Apify
+//   MAX_COMMENTS   — opcional; máximo de comentários por busca (padrão 3000)
+//   LINK_PER_HOUR  — opcional; buscas por link por IP por hora (padrão 20)
 //   FB_CONFIG_ID   — opcional; ID da configuração do Login do Facebook para Empresas (se faltar, usa escopos)
 //   BASE_URL       — opcional; no Render usa RENDER_EXTERNAL_URL automaticamente
 //   SESSION_SECRET — opcional; se faltar, deriva do IG_APP_SECRET
@@ -24,6 +27,9 @@ const GRAPH = "https://graph.facebook.com/" + GV;
 const SCOPES = "instagram_basic,instagram_manage_comments,pages_show_list,pages_read_engagement,business_management";
 const IG_FIELDS = "id,username,name,profile_picture_url,followers_count,media_count";
 const INDEX = path.join(__dirname, "index.html");
+const APIFY = process.env.APIFY_TOKEN || "";
+const MAX_COMMENTS = Math.max(50, parseInt(process.env.MAX_COMMENTS) || 3000);
+const LINK_PER_HOUR = Math.max(1, parseInt(process.env.LINK_PER_HOUR) || 20);
 
 /* ---------- sessão criptografada em cookie (AES-256-GCM) ---------- */
 function seal(obj){
@@ -81,6 +87,72 @@ async function findIgAccounts(token){
   return (j.data || []).map(pg => pg.instagram_business_account).filter(Boolean);
 }
 
+
+/* ---------- busca só pelo link (Apify) ---------- */
+function parseLink(raw){
+  let u; try { u = new URL(String(raw).trim()); } catch { return null; }
+  const host = u.hostname.replace(/^www\.|^m\./, "");
+  if (host === "instagram.com"){
+    const m = /^\/(?:[A-Za-z0-9._]+\/)?(p|reel|reels|tv)\/([A-Za-z0-9_-]+)/.exec(u.pathname);
+    if (!m) return null;
+    const kind = m[1] === "p" ? "p" : m[1] === "tv" ? "tv" : "reel";
+    return { platform: "instagram", url: `https://www.instagram.com/${kind}/${m[2]}/`, key: "ig:" + m[2] };
+  }
+  if (host === "tiktok.com" || host.endsWith(".tiktok.com")){
+    const m = /^\/@([^/]+)\/(video|photo)\/(\d+)/.exec(u.pathname);
+    if (m) return { platform: "tiktok", url: `https://www.tiktok.com/@${m[1]}/${m[2]}/${m[3]}`, key: "tt:" + m[3], owner: m[1] };
+    if (/^(vm|vt)\.tiktok\.com$/.test(host) || /^\/t\//.test(u.pathname)) return { platform: "tiktok", url: u.origin + u.pathname, key: "tt:" + u.pathname, short: true };
+  }
+  return null;
+}
+async function apifyRun(actor, input){
+  const r = await fetch(`${process.env.APIFY_BASE || "https://api.apify.com"}/v2/acts/${actor}/run-sync-get-dataset-items?token=${encodeURIComponent(APIFY)}&timeout=280`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal: AbortSignal.timeout(295000),
+  });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !Array.isArray(j)) throw new Error((j && j.error && j.error.message) || `Serviço de leitura respondeu ${r.status}.`);
+  return j;
+}
+const pick = (...v) => v.find(x => x != null && x !== "");
+function toComment(it){
+  const username = pick(it.ownerUsername, it.owner && it.owner.username, it.uniqueId, it.user && (it.user.uniqueId || it.user.username), it.author && (it.author.uniqueId || it.author.username), it.username);
+  const text = pick(it.text, it.comment, it.content, "");
+  return username ? { username: String(username), text: String(text) } : null;
+}
+function flatten(items){
+  const out = [];
+  for (const it of items){
+    if (!it || it.error) continue;
+    const c = toComment(it); if (c) out.push(c);
+    for (const r of [].concat(it.replies || [], it.childComments || [])){ const x = toComment(r); if (x) out.push(x); }
+  }
+  return out;
+}
+async function fetchByLink(L){
+  if (L.platform === "instagram"){
+    const [comments, details] = await Promise.all([
+      apifyRun("apify~instagram-comment-scraper", { directUrls: [L.url], resultsLimit: MAX_COMMENTS, includeNestedComments: true, isNewestComments: false }),
+      apifyRun("apify~instagram-scraper", { directUrls: [L.url], resultsType: "details", resultsLimit: 1, addParentData: false }).catch(() => []),
+    ]);
+    const d = details.find(x => x && !x.error) || {};
+    return {
+      platform: "instagram", url: L.url,
+      post: { owner: pick(d.ownerUsername, d.owner && d.owner.username), ownerName: pick(d.ownerFullName), caption: d.caption || "", thumbnail: pick(d.displayUrl, d.thumbnailUrl), commentsCount: d.commentsCount, likes: d.likesCount, timestamp: d.timestamp },
+      comments: flatten(comments),
+    };
+  }
+  const items = await apifyRun("clockworks~tiktok-comments-scraper", { postURLs: [L.url], commentsPerPost: MAX_COMMENTS, maxRepliesPerComment: 50, resultsPerPage: MAX_COMMENTS });
+  const first = items.find(x => x && !x.error) || {};
+  const owner = L.owner || (/\/@([^/]+)\//.exec(first.videoWebUrl || "") || [])[1];
+  return { platform: "tiktok", url: first.videoWebUrl || L.url, post: { owner, caption: "", commentsCount: undefined }, comments: flatten(items) };
+}
+const linkCache = new Map(), linkHits = new Map();
+function rateOk(ip){
+  const now = Date.now(), arr = (linkHits.get(ip) || []).filter(t => now - t < 3600e3);
+  if (arr.length >= LINK_PER_HOUR){ linkHits.set(ip, arr); return false; }
+  arr.push(now); linkHits.set(ip, arr); return true;
+}
+
 /* ---------- rotas ---------- */
 async function handle(req, res){
   const url = new URL(req.url, BASE_URL);
@@ -132,15 +204,34 @@ async function handle(req, res){
     } catch (e){ return back(e.message); }
   }
 
+
+  if (p === "/api/link"){
+    if (!APIFY) return send(res, 503, { error: { message: "Busca por link ainda não configurada no servidor." } });
+    const L = parseLink(url.searchParams.get("url") || "");
+    if (!L) return send(res, 400, { error: { message: "Link inválido. Use o link de um post/reels do Instagram ou de um vídeo do TikTok." } });
+    const hit = linkCache.get(L.key);
+    if (hit && Date.now() - hit.t < 15 * 60e3) return send(res, 200, hit.v);
+    const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+    if (!rateOk(ip)) return send(res, 429, { error: { message: `Limite de ${LINK_PER_HOUR} buscas por hora atingido. Tente mais tarde.` } });
+    try {
+      const v = await fetchByLink(L);
+      if (!v.comments.length) return send(res, 404, { error: { message: "Não encontrei comentários nesse link. Confira se o post é público e tem comentários." } });
+      v.limit = MAX_COMMENTS; v.truncated = v.comments.length >= MAX_COMMENTS;
+      linkCache.set(L.key, { t: Date.now(), v });
+      if (linkCache.size > 200) linkCache.delete(linkCache.keys().next().value);
+      return send(res, 200, v);
+    } catch (e){ return send(res, 502, { error: { message: "Não consegui ler esse link agora: " + e.message } }); }
+  }
+
   if (p === "/auth/me"){
     const s = session(req);
-    const configured = !!(APP_ID && APP_SECRET);
-    if (!s) return send(res, 200, { server: true, configured, loggedIn: false });
+    const configured = !!(APP_ID && APP_SECRET), linkFetch = !!APIFY;
+    if (!s) return send(res, 200, { server: true, configured, linkFetch, loggedIn: false });
     try {
       const ig = await findIgAccounts(s.t);
-      if (!ig.length) return send(res, 200, { server: true, configured, loggedIn: false, expired: true }, { "Set-Cookie": setCookie("sl_sess", "", 0) });
-      return send(res, 200, { server: true, configured, loggedIn: true, user: ig[0], accounts: ig });
-    } catch (e){ return send(res, 502, { server: true, configured, loggedIn: false, error: e.message }); }
+      if (!ig.length) return send(res, 200, { server: true, configured, linkFetch, loggedIn: false, expired: true }, { "Set-Cookie": setCookie("sl_sess", "", 0) });
+      return send(res, 200, { server: true, configured, linkFetch, loggedIn: true, user: ig[0], accounts: ig });
+    } catch (e){ return send(res, 502, { server: true, configured, linkFetch, loggedIn: false, error: e.message }); }
   }
 
   if (p === "/auth/logout"){

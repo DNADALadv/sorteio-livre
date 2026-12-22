@@ -247,19 +247,21 @@ https://instagram.com/carla.lima"></textarea>
     </div>
 
     <div class="pane on" id="pApi">
-      <p class="hint" style="margin-top:0">Conecte sua conta uma vez, cole o link do post/reels e o site acha a publicação e puxa <b>todos</b> os comentários e respostas sozinho, pela API oficial e gratuita da Meta. Funciona com posts da conta conectada (Profissional: Criador ou Empresa). Seu acesso fica criptografado só no seu navegador.</p>
-      <div id="loginArea" class="hide" style="margin-bottom:14px">
+      <p class="hint" style="margin-top:0">Cole o link do <b>post ou reels do Instagram</b> ou do <b>vídeo do TikTok</b>. O site reconhece o perfil e puxa todos os comentários sozinho, sem login.</p>
+      <div class="row">
+        <div style="grid-column:1/-1"><label>Link da publicação</label><input type="text" id="apiLink" placeholder="https://www.instagram.com/reel/...   ou   https://www.tiktok.com/@perfil/video/..."></div>
+      </div>
+      <div class="btns" style="margin-bottom:12px"><button class="btn main big" id="btnByLink">Buscar comentários</button><span id="linkProgress" class="hint" style="margin:0"></span></div>
+      <div id="profileBox" class="hide" style="display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:12px"></div>
+      <details id="advanced"><summary>Opções avançadas: entrar com a conta da Meta ou usar token</summary>
+      <div id="loginArea" class="hide" style="margin:12px 0 14px">
+        <p class="hint" style="margin-top:0">Para contas profissionais do Instagram ligadas a uma Página do Facebook: usa a API oficial da Meta.</p>
         <div class="btns">
-          <a class="btn main big" id="btnLogin" href="/auth/login" style="text-decoration:none">Entrar com Instagram</a>
+          <a class="btn main" id="btnLogin" href="/auth/login" style="text-decoration:none">Entrar com a conta da Meta</a>
           <a class="btn hide" id="btnLogout" href="/auth/logout" style="text-decoration:none">Sair</a>
         </div>
       </div>
-      <div id="profileBox" class="hide" style="display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:12px"></div>
-      <div class="row">
-        <div style="grid-column:1/-1"><label>Link do post ou reels</label><input type="text" id="apiLink" placeholder="https://www.instagram.com/p/C1a2B3c4D5e/  ou  https://www.instagram.com/reel/..."></div>
-      </div>
-      <div class="btns" style="margin-bottom:16px"><button class="btn main big" id="btnByLink">Buscar comentários do link</button><span id="linkProgress" class="hint" style="margin:0"></span></div>
-      <details id="manualTok" open><summary>Token manual / escolher publicação</summary>
+      <details id="manualTok"><summary>Token manual / escolher publicação</summary>
       <div class="row" style="margin-top:12px">
         <div><label>Tipo de token</label>
           <select id="apiBase">
@@ -284,6 +286,7 @@ https://instagram.com/carla.lima"></textarea>
           <li>Copie o token (começa com <b>IG</b>), cole acima com o tipo "Instagram Login" e clique em <b>Carregar minhas publicações</b>.</li>
           <li>Alternativa: conta vinculada a uma Página do Facebook + <a href="https://developers.facebook.com/tools/explorer" target="_blank" rel="noopener">Graph API Explorer</a> com as permissões <span class="mono">instagram_basic</span>, <span class="mono">instagram_manage_comments</span>, <span class="mono">pages_show_list</span> (token EAA…).</li>
         </ol>
+      </details>
       </details>
       </details>
     </div>
@@ -603,7 +606,7 @@ function renderProfile(u){
 $("#btnConnect").onclick = async () => {
   if (!tok()) return showMsg($("#srcMsg"), "err", "Cole o token de acesso (veja \"Como gerar o token\" logo abaixo).");
   saveToken();
-  try { const u = await getIgUser(); showMsg($("#srcMsg"), "ok", `✅ Conta <b>@${esc(u.username)}</b> reconhecida. Agora cole o link do post e clique em <b>Buscar comentários do link</b>.`); }
+  try { const u = await getIgUser(); showMsg($("#srcMsg"), "ok", `✅ Conta <b>@${esc(u.username)}</b> reconhecida. Agora cole o link do post e clique em <b>Buscar comentários</b>.`); }
   catch (err){ showMsg($("#srcMsg"), "err", "Não consegui conectar: " + esc(err.message)); }
 };
 
@@ -627,8 +630,39 @@ async function findMediaByShortcode(code, onProgress){
   }
   return null;
 }
+let serverInfo = null;
+const isTikTok = l => /(^|\.)tiktok\.com\//i.test(l.replace(/^https?:\/\//, ""));
+function renderPost(j){
+  const b = $("#profileBox"), po = j.post || {}, plat = j.platform === "tiktok" ? "TikTok" : "Instagram";
+  b.classList.remove("hide");
+  b.innerHTML = `${po.thumbnail ? `<img src="${esc(po.thumbnail)}" referrerpolicy="no-referrer" style="width:54px;height:54px;border-radius:10px;object-fit:cover" alt="" onerror="this.remove()">` : ""}
+    <div style="min-width:0"><div style="font-weight:800">${esc(plat)}${po.owner ? ` · @${esc(po.owner)}` : ""}</div>
+    <div class="hint" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((po.caption || "").split("\n")[0].slice(0, 90))}</div>
+    <div class="hint" style="margin:0">${(j.comments || []).length.toLocaleString("pt-BR")} comentários lidos${po.commentsCount != null ? ` de ${Number(po.commentsCount).toLocaleString("pt-BR")}` : ""}${j.truncated ? ` (limite de ${Number(j.limit).toLocaleString("pt-BR")} por busca)` : ""}</div></div>`;
+}
+async function byLinkService(link){
+  const btn = $("#btnByLink"), prog = $("#linkProgress"); btn.disabled = true;
+  const t0 = Date.now(), tick = setInterval(() => prog.textContent = `Lendo perfil e comentários… ${Math.round((Date.now() - t0) / 1000)}s (posts grandes levam 1 a 3 min)`, 1000);
+  try {
+    const r = await fetch("/api/link?url=" + encodeURIComponent(link));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error?.message || ("Erro " + r.status));
+    renderPost(j);
+    if (!$("#postUrl").value) $("#postUrl").value = j.url || link;
+    if (!$("#title").value && j.post?.caption) $("#title").value = j.post.caption.split("\n")[0].slice(0, 60);
+    const out = (j.comments || []).map(c => ({ username: normUser(c.username), text: c.text || "" }));
+    const nUsers = new Set(out.map(e => e.username)).size;
+    const plat = j.platform === "tiktok" ? "TikTok" : "Instagram";
+    loadEntries(out.filter(e => USERNAME_OK(e.username)), false, `${plat}${j.post?.owner ? " @" + j.post.owner : ""}: ${out.length} comentários de ${nUsers} perfis`);
+  } catch (err){ showMsg($("#srcMsg"), "err", esc(err.message)); }
+  clearInterval(tick); prog.textContent = ""; btn.disabled = false;
+}
 $("#btnByLink").onclick = async () => {
   const link = $("#apiLink").value.trim();
+  if (!link) return showMsg($("#srcMsg"), "err", "Cole o link da publicação do Instagram ou do TikTok.");
+  if (serverInfo?.linkFetch && (isTikTok(link) || !tok())) return byLinkService(link);
+  if (isTikTok(link)) return showMsg($("#srcMsg"), "err", "A busca automática do TikTok ainda não está ligada neste site. Use a aba Colar comentários.");
+  if (!tok() && !serverInfo?.linkFetch) return showMsg($("#srcMsg"), "err", "A busca automática ainda não está ligada neste site. Use a aba <b>Colar comentários</b> ou as opções avançadas.");
   const code = shortcodeFromLink(link);
   if (!code) return showMsg($("#srcMsg"), "err", "Link inválido. Use o link do post, ex.: https://www.instagram.com/p/XXXXXXXX/");
   if (!tok()) return showMsg($("#srcMsg"), "err", "Primeiro conecte sua conta: cole o token de acesso logo abaixo (passo a passo em \"Como gerar o token\"). Isso é feito uma vez só.");
@@ -712,15 +746,17 @@ async function importComments(id, prog){
   if (/^https?:$/.test(location.protocol)){
     try { const r = await fetch("/auth/me", { credentials: "same-origin" }); if (r.ok) info = await r.json(); } catch {}
   }
+  serverInfo = info;
   if (info && info.server){
     $("#loginArea").classList.remove("hide");
     $("#manualTok").open = false;
-    if (!info.configured) $("#btnLogin").outerHTML = `<span class="hint" style="margin:0">Login com Instagram ainda não configurado no servidor (faltam IG_APP_ID e IG_APP_SECRET).</span>`;
+    if (!info.configured) $("#btnLogin").outerHTML = `<span class="hint" style="margin:0">Login da Meta ainda não configurado no servidor.</span>`;
     if (info.loggedIn){
       serverLogged = true;
       $("#btnLogin")?.classList.add("hide"); $("#btnLogout").classList.remove("hide");
       igUser = info.user; igUserTok = tok() + $("#apiBase").value; renderProfile(info.user);
-      if (qs.has("login")) showMsg($("#srcMsg"), "ok", `✅ Bem-vindo(a), <b>@${esc(info.user.username)}</b>! Cole o link do post e clique em <b>Buscar comentários do link</b>.`);
+      $("#advanced").open = true;
+      if (qs.has("login")) showMsg($("#srcMsg"), "ok", `✅ Bem-vindo(a), <b>@${esc(info.user.username)}</b>! Cole o link do post e clique em <b>Buscar comentários</b>.`);
       return;
     }
     if (info.expired) showMsg($("#srcMsg"), "info", "Sua sessão do Instagram expirou. Clique em Entrar com Instagram de novo.");
